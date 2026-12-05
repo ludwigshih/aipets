@@ -81,10 +81,10 @@ textarea{width:100%;height:110px;font:12px monospace}
 
 <div class="card">
   <h2>觸發條件</h2>
-  <label>動物框與模板框重疊度 IoU 門檻 <b id="vThr"></b><input type="range" id="thr" min="20" max="90" step="5" value="45"></label>
+  <label>動物大小下限（佔模板框面積） <b id="vThr"></b><input type="range" id="thr" min="20" max="100" step="5" value="50"></label>
   <label>需穩定停留（毫秒） <b id="vHold"></b><input type="range" id="hold" min="300" max="3000" step="100" value="1000"></label>
   <label>最低偵測信心 <b id="vMin"></b><input type="range" id="minScore" min="30" max="90" step="5" value="50"></label>
-  <p class="sub" style="margin-top:8px">拍照後有 3 秒冷卻。偵測類別只認「貓、狗」，其他物體（玩偶、人）只用灰框顯示，方便你看有沒有被誤認。</p>
+  <p class="sub" style="margin-top:8px">觸發規則：動物的中心點落在虛線框內，且動物大小約為框的 下限%～150%，並穩定停留設定的時間。拍照後有 3 秒冷卻。偵測類別只認「貓、狗」，其他物體（玩偶、人）只用灰框顯示，方便你看有沒有被誤認。</p>
 </div>
 
 <div class="card">
@@ -149,7 +149,7 @@ document.querySelectorAll('#presets button').forEach(b=>b.addEventListener('clic
   const p=b.dataset.p.split(',').map(Number);T={x:p[0],y:p[1],w:p[2],h:p[3]};syncSliders();
 }));
 function cfg(){return{thr:$('thr').value/100,hold:+$('hold').value,min:$('minScore').value/100};}
-function syncCfg(){const c=cfg();$('vThr').textContent=c.thr.toFixed(2);$('vHold').textContent=c.hold+' ms';$('vMin').textContent=Math.round(c.min*100)+'%';}
+function syncCfg(){const c=cfg();$('vThr').textContent=Math.round(c.thr*100)+'%（上限 150%）';$('vHold').textContent=c.hold+' ms';$('vMin').textContent=Math.round(c.min*100)+'%';}
 ['thr','hold','minScore'].forEach(id=>$(id).addEventListener('input',syncCfg));
 syncSliders();syncCfg();
 
@@ -212,6 +212,13 @@ function iou(a,b){
   const inter=Math.max(0,x2-x1)*Math.max(0,y2-y1);const u=a[2]*a[3]+b[2]*b[3]-inter;return u>0?inter/u:0;
 }
 
+/* 吻合規則：動物中心在模板框內，且動物面積為模板框面積的 下限%～150% */
+const MAXR=1.5;
+function fit(a,r){
+  const cx=a[0]+a[2]/2,cy=a[1]+a[3]/2;
+  const inside=cx>=r[0]&&cx<=r[0]+r[2]&&cy>=r[1]&&cy<=r[1]+r[3];
+  return{inside,ratio:(a[2]*a[3])/(r[2]*r[3])};
+}
 /* ---------- 主迴圈 ---------- */
 async function loop(){
   if(!running)return;
@@ -230,9 +237,13 @@ function handle(preds,now){
   if(animals.length){lastSeen=now;if(firstSeen===null&&armed)firstSeen=now;}
   else if(firstSeen!==null&&now-lastSeen>2000){firstSeen=null;}
   let best=null;
-  animals.forEach(a=>{const v=iou(a.bbox,rect);if(!best||v>best.iou)best={cls:a.class,score:a.score,bbox:a.bbox,iou:v};});
+  animals.forEach(a=>{
+    const f=fit(a.bbox,rect),ok=f.inside&&f.ratio>=c.thr&&f.ratio<=MAXR;
+    const cand={cls:a.class,score:a.score,bbox:a.bbox,iou:f.ratio,inside:f.inside,ok};
+    if(!best||(cand.ok&&!best.ok)||(cand.ok===best.ok&&cand.score>best.score))best=cand;
+  });
   cur=best;
-  if(armed&&now>=cooldownUntil&&best&&best.iou>=c.thr){
+  if(armed&&now>=cooldownUntil&&best&&best.ok){
     if(matchStart===null)matchStart=now;
     if(now-matchStart>=c.hold)capture(best,now);
   }else matchStart=null;
@@ -258,7 +269,7 @@ function draw(preds,now){
   }
   let s=model?('FPS '+fps.toFixed(1)+'｜推論 '+Math.round(infMs)+' ms'):'相機運作中，模型還在載入…';
   if(armed)s+='｜偵測中';
-  if(cur)s+='｜'+(cur.cls==='cat'?'貓':'狗')+' '+Math.round(cur.score*100)+'%　IoU '+cur.iou.toFixed(2);
+  if(cur)s+='｜'+(cur.cls==='cat'?'貓':'狗')+' '+Math.round(cur.score*100)+'%　'+(cur.inside?'中心在框內':'中心在框外')+'　大小 '+Math.round(cur.iou*100)+'%';
   else if(model)s+='｜未偵測到貓狗';
   $('status').textContent=s;$('status').className='stat';
 }
@@ -301,7 +312,7 @@ function render(){
     img.addEventListener('click',()=>{$('viewerImg').src=e.url;$('viewer').style.display='flex';});
     const mt=document.createElement('div');mt.className='meta';
     const bl=e.blur<15?'偏糊':'',br=e.bright<60?'偏暗':(e.bright>205?'過亮':'');
-    mt.innerHTML='#'+e.id+'｜情境 '+SCEN[e.sc]+'<br>'+(e.cls==='cat'?'貓':'狗')+' '+Math.round(e.score*100)+'%｜IoU '+e.iou.toFixed(2)+'｜延遲 '+(e.latency/1000).toFixed(1)+'s<br>模糊度 '+e.blur.toFixed(0)+' '+bl+'｜亮度 '+e.bright.toFixed(0)+' '+br+'<br>';
+    mt.innerHTML='#'+e.id+'｜情境 '+SCEN[e.sc]+'<br>'+(e.cls==='cat'?'貓':'狗')+' '+Math.round(e.score*100)+'%｜大小 '+Math.round(e.iou*100)+'%｜延遲 '+(e.latency/1000).toFixed(1)+'s<br>模糊度 '+e.blur.toFixed(0)+' '+bl+'｜亮度 '+e.bright.toFixed(0)+' '+br+'<br>';
     if(e.verdict){const t=document.createElement('span');t.className='tag '+e.verdict;t.textContent=VL[e.verdict];mt.appendChild(t);}
     const row=document.createElement('div');row.className='row';
     [['ok','✅可用'],['bad','不可用'],['fa','誤觸發']].forEach(([k,lab])=>{
@@ -341,7 +352,7 @@ $('btnCsv').addEventListener('click',()=>{
   const S=stats();
   let t='情境,拍到,漏拍,觸發率,誤觸發,正確未拍,誤觸發率,可用,不可用,可用率,中位延遲秒\n';
   S.forEach(s=>{t+=[s.name,s.hit,s.miss,pct(s.hit,s.hit+s.miss),s.fa,s.correctNo,pct(s.fa,s.fa+s.correctNo),s.ok,s.bad,pct(s.ok,s.ok+s.bad),s.med===null?'':(s.med/1000).toFixed(1)].join(',')+'\n';});
-  t+='\n編號,情境,時間,類別,信心,IoU,延遲秒,模糊度,亮度,判定,IoU門檻,停留毫秒\n';
+  t+='\n編號,情境,時間,類別,信心,大小比,延遲秒,模糊度,亮度,判定,大小下限,停留毫秒\n';
   const c=cfg();
   entries.forEach(e=>{t+=[e.id,e.sc+1,e.ts.toLocaleTimeString(),e.cls,e.score.toFixed(2),e.iou.toFixed(2),(e.latency/1000).toFixed(1),e.blur.toFixed(0),e.bright.toFixed(0),e.verdict?VL[e.verdict]:'未標記',c.thr,c.hold].join(',')+'\n';});
   $('csv').value=t;
