@@ -202,7 +202,7 @@ $('btnStop').addEventListener('click',()=>{
   $('btnCam').disabled=false;$('btnArm').disabled=true;$('btnStop').disabled=true;status('相機已停止。');
 });
 $('btnArm').addEventListener('click',()=>{
-  armed=!armed;matchStart=null;
+  armed=!armed;matchStart=null;firstSeen=null;
   $('btnArm').classList.toggle('on',armed);$('btnArm').textContent=armed?'偵測中（點一下暫停）':'開始偵測拍照';
 });
 
@@ -227,7 +227,7 @@ function handle(preds,now){
   const c=cfg(),W=cv.width,H=cv.height;
   const rect=[T.x*W,T.y*H,T.w*W,T.h*H];
   const animals=preds.filter(p=>(p.class==='cat'||p.class==='dog')&&p.score>=c.min);
-  if(animals.length){lastSeen=now;if(firstSeen===null)firstSeen=now;}
+  if(animals.length){lastSeen=now;if(firstSeen===null&&armed)firstSeen=now;}
   else if(firstSeen!==null&&now-lastSeen>2000){firstSeen=null;}
   let best=null;
   animals.forEach(a=>{const v=iou(a.bbox,rect);if(!best||v>best.iou)best={cls:a.class,score:a.score,bbox:a.bbox,iou:v};});
