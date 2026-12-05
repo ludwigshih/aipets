@@ -55,8 +55,10 @@ textarea{width:100%;height:110px;font:12px monospace}
     <div class="flash" id="flash"></div>
   </div>
   <div class="stat" id="status">載入偵測模型中…（第一次約數秒到十幾秒）</div>
+  <div class="stat" id="diag" style="white-space:pre-line;color:#444"></div>
+  <div class="row"><button id="btnRetry" style="display:none">重新載入模型</button></div>
   <div class="row">
-    <button class="pri" id="btnCam" disabled>開啟相機</button>
+    <button class="pri" id="btnCam">開啟相機</button>
     <button id="btnArm" disabled>開始偵測拍照</button>
     <button id="btnStop" disabled>停止相機</button>
   </div>
@@ -152,13 +154,31 @@ function syncCfg(){const c=cfg();$('vThr').textContent=c.thr.toFixed(2);$('vHold
 syncSliders();syncCfg();
 
 /* ---------- 模型 ---------- */
+const diagLines=[];
+function diag(t){diagLines.push(t);$('diag').textContent=diagLines.join('\n');}
+window.addEventListener('error',e=>diag('! '+e.message));
+function withTimeout(p,ms,label){return new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error(label+' 逾時（'+Math.round(ms/1000)+' 秒）')),ms);p.then(v=>{clearTimeout(t);res(v);},e=>{clearTimeout(t);rej(e);});});}
+const MODEL_URL='https://storage.googleapis.com/tfjs-models/savedmodel/ssdlite_mobilenet_v2/model.json';
 async function loadModel(){
-  if(typeof cocoSsd==='undefined'||typeof tf==='undefined'){status('偵測函式庫載入失敗，請檢查網路後重新整理。',true);return;}
+  diagLines.length=0;$('btnRetry').style.display='none';
+  if(typeof cocoSsd==='undefined'||typeof tf==='undefined'){
+    diag('✗ 偵測函式庫沒載入（cdn.jsdelivr.net 可能被擋或網路不穩）');status('函式庫載入失敗',true);$('btnRetry').style.display='';return;
+  }
+  diag('✓ 函式庫已載入（tfjs '+tf.version.tfjs+'）');
   try{
-    model=await cocoSsd.load({base:'lite_mobilenet_v2'});
-    status('模型就緒。按「開啟相機」。');$('btnCam').disabled=false;
-  }catch(e){status('模型載入失敗：'+e.message,true);}
+    try{await withTimeout(tf.setBackend('webgl'),8000,'webgl');await tf.ready();}
+    catch(e){diag('… webgl 不可用（'+e.message+'），改用 cpu');await tf.setBackend('cpu');await tf.ready();}
+    diag('✓ 運算後端：'+tf.getBackend());
+    try{const r=await withTimeout(fetch(MODEL_URL,{cache:'no-store'}),15000,'連線模型伺服器');diag('✓ 模型伺服器可連線（HTTP '+r.status+'）');}
+    catch(e){diag('✗ 連不到模型伺服器 storage.googleapis.com：'+e.message);throw e;}
+    const t0=performance.now();
+    const tick=setInterval(()=>{if(!running)status('下載模型中… '+Math.round((performance.now()-t0)/1000)+' 秒');},1000);
+    try{model=await withTimeout(cocoSsd.load({base:'lite_mobilenet_v2'}),90000,'下載模型');}finally{clearInterval(tick);}
+    diag('✓ 模型就緒（'+Math.round((performance.now()-t0)/1000)+' 秒）');
+    status('模型就緒。');if(running)$('btnArm').disabled=false;
+  }catch(e){diag('✗ 失敗：'+e.message);status('模型載入失敗：'+e.message,true);$('btnRetry').style.display='';}
 }
+$('btnRetry').addEventListener('click',loadModel);
 loadModel();
 
 /* ---------- 相機 ---------- */
@@ -169,9 +189,9 @@ $('btnCam').addEventListener('click',async()=>{
     video.srcObject=stream;await video.play();
     const W=video.videoWidth,H=video.videoHeight;
     cv.width=W;cv.height=H;$('wrap').style.aspectRatio=W+'/'+H;
-    running=true;$('btnArm').disabled=false;$('btnStop').disabled=false;$('btnCam').disabled=true;
+    running=true;$('btnArm').disabled=!model;$('btnStop').disabled=false;$('btnCam').disabled=true;
     try{if(navigator.wakeLock)navigator.wakeLock.request('screen');}catch(e){}
-    status('相機已開啟（'+W+'×'+H+'）。按「開始偵測拍照」。');
+    status('相機已開啟（'+W+'×'+H+'）。'+(model?'按「開始偵測拍照」。':'模型還在載入，完成後才能偵測。'));
     requestAnimationFrame(loop);
   }catch(e){status('無法開啟相機：'+e.message,true);}
 });
@@ -196,7 +216,7 @@ function iou(a,b){
 async function loop(){
   if(!running)return;
   const t0=performance.now();let preds=[];
-  try{preds=await model.detect(video,12,0.25);}catch(e){}
+  if(model){try{preds=await model.detect(video,12,0.25);}catch(e){}}else{await new Promise(r=>setTimeout(r,250));}
   const now=performance.now();
   infMs=now-t0;fps=0.9*fps+0.1*(1000/Math.max(1,now-lastFrame));lastFrame=now;
   handle(preds,now);draw(preds,now);
@@ -236,10 +256,10 @@ function draw(preds,now){
     const pr=Math.min(1,(now-matchStart)/cfg().hold);
     ctx.fillStyle='#43d17a';ctx.fillRect(x,y+h+lw*2,w*pr,lw*3);
   }
-  let s='FPS '+fps.toFixed(1)+'｜推論 '+Math.round(infMs)+' ms';
+  let s=model?('FPS '+fps.toFixed(1)+'｜推論 '+Math.round(infMs)+' ms'):'相機運作中，模型還在載入…';
   if(armed)s+='｜偵測中';
   if(cur)s+='｜'+(cur.cls==='cat'?'貓':'狗')+' '+Math.round(cur.score*100)+'%　IoU '+cur.iou.toFixed(2);
-  else s+='｜未偵測到貓狗';
+  else if(model)s+='｜未偵測到貓狗';
   $('status').textContent=s;$('status').className='stat';
 }
 
