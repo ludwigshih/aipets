@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>進框自動拍照 測試頁</title>
+<style>
+:root{--bg:#f6f4f0;--card:#fff;--ink:#222;--sub:#777;--acc:#c8553d;--ok:#2e8b57;--warn:#d9a21b;--line:#e3ded6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"Noto Sans TC","PingFang TC",system-ui,sans-serif;padding:12px;max-width:640px;margin:0 auto}
+h1{font-size:18px;margin:4px 0 2px}
+.sub{color:var(--sub);font-size:13px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 8px}
+button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:disabled{opacity:.4}
+button.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.wrap{position:relative;width:100%;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:3/4}
+.wrap video,.wrap canvas{position:absolute;inset:0;width:100%;height:100%}
+.wrap canvas{pointer-events:none}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.flash.go{animation:fl .35s}
+@keyframes fl{from{opacity:.85}to{opacity:0}}
+.stat{font-size:13px;color:var(--sub);margin-top:6px;min-height:20px}
+.bad{color:#b3261e}
+label{display:block;font-size:13px;margin-top:8px}
+label b{float:right;font-weight:600}
+input[type=range]{width:100%}
+select{font:inherit;width:100%;padding:8px;border-radius:10px;border:1px solid var(--line)}
+.entry{display:flex;gap:10px;border-top:1px solid var(--line);padding:10px 0}
+.entry img{width:84px;height:84px;object-fit:cover;border-radius:8px;background:#ddd}
+.entry .meta{flex:1;font-size:12.5px}
+.tag{display:inline-block;padding:1px 7px;border-radius:99px;font-size:12px;background:#eee;margin-right:4px}
+.tag.ok{background:#dff3e6;color:var(--ok)}.tag.bad{background:#fbe4e1;color:#b3261e}.tag.fa{background:#fdf0cf;color:#8a6500}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{border-bottom:1px solid var(--line);padding:4px 3px;text-align:center}
+th:first-child,td:first-child{text-align:left}
+textarea{width:100%;height:110px;font:12px monospace}
+#viewer{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:9}
+#viewer img{max-width:100%;max-height:100%}
+</style>
+</head>
+<body>
+<h1>進框自動拍照 測試頁</h1>
+<p class="sub">驗證用，不求美觀。流程：開啟相機 → 擺好手機 → 開始偵測 → 讓動物進入虛線框。</p>
+
+<div id="httpsWarn" class="card bad" style="display:none">此頁不是 HTTPS，手機瀏覽器會拒絕開啟相機。請改用 GitHub Pages 的網址。</div>
+
+<div class="card">
+  <div class="wrap" id="wrap">
+    <video id="video" playsinline muted></video>
+    <canvas id="overlay"></canvas>
+    <div class="flash" id="flash"></div>
+  </div>
+  <div class="stat" id="status">載入偵測模型中…（第一次約數秒到十幾秒）</div>
+  <div class="stat" id="diag" style="white-space:pre-line;color:#444"></div>
+  <div class="row"><button id="btnRetry" style="display:none">重新載入模型</button></div>
+  <div class="row">
+    <button class="pri" id="btnCam">開啟相機</button>
+    <button id="btnArm" disabled>開始偵測拍照</button>
+    <button id="btnStop" disabled>停止相機</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>模板框（虛線）</h2>
+  <div class="row" id="presets">
+    <button data-p="0.08,0.50,0.50,0.38">睡姿 下方偏左</button>
+    <button data-p="0.15,0.45,0.70,0.40">趴姿 下方寬</button>
+    <button data-p="0.30,0.15,0.40,0.70">站姿 置中直立</button>
+    <button data-p="0.40,0.20,0.35,0.55">坐姿 偏右</button>
+    <button data-p="0.25,0.12,0.50,0.45">臉部特寫</button>
+  </div>
+  <label>左邊距 X <b id="vX"></b><input type="range" id="sX" min="0" max="95"></label>
+  <label>上邊距 Y <b id="vY"></b><input type="range" id="sY" min="0" max="95"></label>
+  <label>寬 W <b id="vW"></b><input type="range" id="sW" min="5" max="100"></label>
+  <label>高 H <b id="vH"></b><input type="range" id="sH" min="5" max="100"></label>
+</div>
+
+<div class="card">
+  <h2>觸發條件</h2>
+  <label>動物大小下限（佔模板框面積） <b id="vThr"></b><input type="range" id="thr" min="20" max="100" step="5" value="50"></label>
+  <label>需穩定停留（毫秒） <b id="vHold"></b><input type="range" id="hold" min="300" max="3000" step="100" value="1000"></label>
+  <label>最低偵測信心 <b id="vMin"></b><input type="range" id="minScore" min="30" max="90" step="5" value="50"></label>
+  <p class="sub" style="margin-top:8px">觸發規則：動物的中心點落在虛線框內，且動物大小約為框的 下限%～150%，並穩定停留設定的時間。拍照後有 3 秒冷卻。偵測類別只認「貓、狗」，其他物體（玩偶、人）只用灰框顯示，方便你看有沒有被誤認。</p>
+</div>
+
+<div class="card">
+  <h2>目前測試情境</h2>
+  <select id="scenario"></select>
+  <div class="row">
+    <button id="btnMiss">＋漏拍（該拍沒拍）</button>
+    <button id="btnCorrectNo">＋正確未觸發（不該拍也沒拍）</button>
+  </div>
+  <p class="sub">每張照片拍出後，請在下方標記：可用／不可用（品質差）／誤觸發（不該拍）。標記完才會算進統計。請勿重新整理頁面，資料不會保存。</p>
+</div>
+
+<div class="card">
+  <h2>拍攝紀錄</h2>
+  <div id="list"><p class="sub">還沒有照片。</p></div>
+</div>
+
+<div class="card">
+  <h2>統計</h2>
+  <div style="overflow-x:auto"><table id="sum"></table></div>
+  <div class="row"><button id="btnCsv">產生 CSV</button><button id="btnCopy">複製</button></div>
+  <textarea id="csv" readonly placeholder="按「產生 CSV」後，可複製貼到試算表"></textarea>
+  <p class="sub">模糊度與亮度只是參考數值（模糊度越大越清楚），最終「可用」請以你的專業目視判斷為準。</p>
+</div>
+
+<div id="viewer"><img id="viewerImg" alt=""></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const SCEN=['1 靜止睡在框內','2 走進框／走出框','3 只有一半身體在框內','4 深色毛＋昏暗光線','5 隔著網格（洗衣籃、烤網）','6 沒有動物（手、抱枕、玩偶、鞋）','7 逆光（動物在窗前）'];
+const video=$('video'), cv=$('overlay'), ctx=cv.getContext('2d');
+let model=null, stream=null, running=false, armed=false;
+let T={x:.08,y:.5,w:.5,h:.38};
+let matchStart=null, firstSeen=null, lastSeen=0, cooldownUntil=0;
+let fps=0, infMs=0, lastFrame=performance.now(), cur=null, nextId=1;
+const entries=[];
+const tally=SCEN.map(()=>({miss:0,correctNo:0}));
+
+if(location.protocol!=='https:' && location.hostname!=='localhost' && location.hostname!=='127.0.0.1'){ $('httpsWarn').style.display='block'; }
+
+SCEN.forEach((s,i)=>{const o=document.createElement('option');o.value=i;o.textContent=s;$('scenario').appendChild(o);});
+const scen=()=>parseInt($('scenario').value,10);
+
+function status(t,bad){const el=$('status');el.textContent=t;el.className='stat'+(bad?' bad':'');}
+
+/* ---------- 模板與設定 ---------- */
+function syncSliders(){
+  $('sX').value=Math.round(T.x*100);$('sY').value=Math.round(T.y*100);
+  $('sW').value=Math.round(T.w*100);$('sH').value=Math.round(T.h*100);
+  $('vX').textContent=Math.round(T.x*100)+'%';$('vY').textContent=Math.round(T.y*100)+'%';
+  $('vW').textContent=Math.round(T.w*100)+'%';$('vH').textContent=Math.round(T.h*100)+'%';
+}
+['sX','sY','sW','sH'].forEach(id=>$(id).addEventListener('input',()=>{
+  T={x:$('sX').value/100,y:$('sY').value/100,w:$('sW').value/100,h:$('sH').value/100};
+  T.w=Math.min(T.w,1-T.x);T.h=Math.min(T.h,1-T.y);syncSliders();
+}));
+document.querySelectorAll('#presets button').forEach(b=>b.addEventListener('click',()=>{
+  const p=b.dataset.p.split(',').map(Number);T={x:p[0],y:p[1],w:p[2],h:p[3]};syncSliders();
+}));
+function cfg(){return{thr:$('thr').value/100,hold:+$('hold').value,min:$('minScore').value/100};}
+function syncCfg(){const c=cfg();$('vThr').textContent=Math.round(c.thr*100)+'%（上限 150%）';$('vHold').textContent=c.hold+' ms';$('vMin').textContent=Math.round(c.min*100)+'%';}
+['thr','hold','minScore'].forEach(id=>$(id).addEventListener('input',syncCfg));
+syncSliders();syncCfg();
+
+/* ---------- 模型 ---------- */
+const diagLines=[];
+function diag(t){diagLines.push(t);$('diag').textContent=diagLines.join('\n');}
+window.addEventListener('error',e=>diag('! '+e.message));
+function withTimeout(p,ms,label){return new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error(label+' 逾時（'+Math.round(ms/1000)+' 秒）')),ms);p.then(v=>{clearTimeout(t);res(v);},e=>{clearTimeout(t);rej(e);});});}
+const MODEL_URL='https://storage.googleapis.com/tfjs-models/savedmodel/ssdlite_mobilenet_v2/model.json';
+async function loadModel(){
+  diagLines.length=0;$('btnRetry').style.display='none';
+  if(typeof cocoSsd==='undefined'||typeof tf==='undefined'){
+    diag('✗ 偵測函式庫沒載入（cdn.jsdelivr.net 可能被擋或網路不穩）');status('函式庫載入失敗',true);$('btnRetry').style.display='';return;
+  }
+  diag('✓ 函式庫已載入（tfjs '+tf.version.tfjs+'）');
+  try{
+    try{await withTimeout(tf.setBackend('webgl'),8000,'webgl');await tf.ready();}
+    catch(e){diag('… webgl 不可用（'+e.message+'），改用 cpu');await tf.setBackend('cpu');await tf.ready();}
+    diag('✓ 運算後端：'+tf.getBackend());
+    try{const r=await withTimeout(fetch(MODEL_URL,{cache:'no-store'}),15000,'連線模型伺服器');diag('✓ 模型伺服器可連線（HTTP '+r.status+'）');}
+    catch(e){diag('✗ 連不到模型伺服器 storage.googleapis.com：'+e.message);throw e;}
+    const t0=performance.now();
+    const tick=setInterval(()=>{if(!running)status('下載模型中… '+Math.round((performance.now()-t0)/1000)+' 秒');},1000);
+    try{model=await withTimeout(cocoSsd.load({base:'lite_mobilenet_v2'}),90000,'下載模型');}finally{clearInterval(tick);}
+    diag('✓ 模型就緒（'+Math.round((performance.now()-t0)/1000)+' 秒）');
+    status('模型就緒。');if(running)$('btnArm').disabled=false;
+  }catch(e){diag('✗ 失敗：'+e.message);status('模型載入失敗：'+e.message,true);$('btnRetry').style.display='';}
+}
+$('btnRetry').addEventListener('click',loadModel);
+loadModel();
+
+/* ---------- 相機 ---------- */
+$('btnCam').addEventListener('click',async()=>{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){status('此瀏覽器不支援相機，或不是 HTTPS。',true);return;}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    video.srcObject=stream;await video.play();
+    const W=video.videoWidth,H=video.videoHeight;
+    cv.width=W;cv.height=H;$('wrap').style.aspectRatio=W+'/'+H;
+    running=true;$('btnArm').disabled=!model;$('btnStop').disabled=false;$('btnCam').disabled=true;
+    try{if(navigator.wakeLock)navigator.wakeLock.request('screen');}catch(e){}
+    status('相機已開啟（'+W+'×'+H+'）。'+(model?'按「開始偵測拍照」。':'模型還在載入，完成後才能偵測。'));
+    requestAnimationFrame(loop);
+  }catch(e){status('無法開啟相機：'+e.message,true);}
+});
+$('btnStop').addEventListener('click',()=>{
+  running=false;armed=false;$('btnArm').classList.remove('on');$('btnArm').textContent='開始偵測拍照';
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  video.srcObject=null;ctx.clearRect(0,0,cv.width,cv.height);
+  $('btnCam').disabled=false;$('btnArm').disabled=true;$('btnStop').disabled=true;status('相機已停止。');
+});
+$('btnArm').addEventListener('click',()=>{
+  armed=!armed;matchStart=null;firstSeen=null;
+  $('btnArm').classList.toggle('on',armed);$('btnArm').textContent=armed?'偵測中（點一下暫停）':'開始偵測拍照';
+});
+
+/* ---------- 幾何 ---------- */
+function iou(a,b){
+  const x1=Math.max(a[0],b[0]),y1=Math.max(a[1],b[1]),x2=Math.min(a[0]+a[2],b[0]+b[2]),y2=Math.min(a[1]+a[3],b[1]+b[3]);
+  const inter=Math.max(0,x2-x1)*Math.max(0,y2-y1);const u=a[2]*a[3]+b[2]*b[3]-inter;return u>0?inter/u:0;
+}
+
+/* 吻合規則：動物中心在模板框內，且動物面積為模板框面積的 下限%～150% */
+const MAXR=1.5;
+function fit(a,r){
+  const cx=a[0]+a[2]/2,cy=a[1]+a[3]/2;
+  const inside=cx>=r[0]&&cx<=r[0]+r[2]&&cy>=r[1]&&cy<=r[1]+r[3];
+  return{inside,ratio:(a[2]*a[3])/(r[2]*r[3])};
+}
+/* ---------- 主迴圈 ---------- */
+async function loop(){
+  if(!running)return;
+  const t0=performance.now();let preds=[];
+  if(model){try{preds=await model.detect(video,12,0.25);}catch(e){}}else{await new Promise(r=>setTimeout(r,250));}
+  const now=performance.now();
+  infMs=now-t0;fps=0.9*fps+0.1*(1000/Math.max(1,now-lastFrame));lastFrame=now;
+  handle(preds,now);draw(preds,now);
+  requestAnimationFrame(loop);
+}
+
+function handle(preds,now){
+  const c=cfg(),W=cv.width,H=cv.height;
+  const rect=[T.x*W,T.y*H,T.w*W,T.h*H];
+  const animals=preds.filter(p=>(p.class==='cat'||p.class==='dog')&&p.score>=c.min);
+  if(animals.length){lastSeen=now;if(firstSeen===null&&armed)firstSeen=now;}
+  else if(firstSeen!==null&&now-lastSeen>2000){firstSeen=null;}
+  let best=null;
+  animals.forEach(a=>{
+    const f=fit(a.bbox,rect),ok=f.inside&&f.ratio>=c.thr&&f.ratio<=MAXR;
+    const cand={cls:a.class,score:a.score,bbox:a.bbox,iou:f.ratio,inside:f.inside,ok};
+    if(!best||(cand.ok&&!best.ok)||(cand.ok===best.ok&&cand.score>best.score))best=cand;
+  });
+  cur=best;
+  if(armed&&now>=cooldownUntil&&best&&best.ok){
+    if(matchStart===null)matchStart=now;
+    if(now-matchStart>=c.hold)capture(best,now);
+  }else matchStart=null;
+}
+
+function draw(preds,now){
+  const W=cv.width,H=cv.height,lw=Math.max(2,W/300),fs=Math.max(12,W/32);
+  ctx.clearRect(0,0,W,H);
+  preds.forEach(p=>{
+    const isA=(p.class==='cat'||p.class==='dog');
+    ctx.lineWidth=isA?lw*1.5:lw*.6;ctx.strokeStyle=isA?'#4fc3f7':'rgba(255,255,255,.55)';
+    ctx.strokeRect(p.bbox[0],p.bbox[1],p.bbox[2],p.bbox[3]);
+    ctx.fillStyle=isA?'#4fc3f7':'rgba(255,255,255,.8)';ctx.font=fs*.8+'px sans-serif';
+    ctx.fillText(p.class+' '+Math.round(p.score*100)+'%',p.bbox[0]+4,Math.max(fs,p.bbox[1]-4));
+  });
+  const x=T.x*W,y=T.y*H,w=T.w*W,h=T.h*H;
+  const matching=matchStart!==null,seen=!!cur;
+  ctx.setLineDash([lw*4,lw*3]);ctx.lineWidth=lw*1.8;
+  ctx.strokeStyle=matching?'#43d17a':(seen?'#ffc933':'#ffffff');ctx.strokeRect(x,y,w,h);ctx.setLineDash([]);
+  if(matching){
+    const pr=Math.min(1,(now-matchStart)/cfg().hold);
+    ctx.fillStyle='#43d17a';ctx.fillRect(x,y+h+lw*2,w*pr,lw*3);
+  }
+  let s=model?('FPS '+fps.toFixed(1)+'｜推論 '+Math.round(infMs)+' ms'):'相機運作中，模型還在載入…';
+  if(armed)s+='｜偵測中';
+  if(cur)s+='｜'+(cur.cls==='cat'?'貓':'狗')+' '+Math.round(cur.score*100)+'%　'+(cur.inside?'中心在框內':'中心在框外')+'　大小 '+Math.round(cur.iou*100)+'%';
+  else if(model)s+='｜未偵測到貓狗';
+  $('status').textContent=s;$('status').className='stat';
+}
+
+/* ---------- 拍照與品質數值 ---------- */
+function metrics(c){
+  const w=256,h=Math.max(8,Math.round(c.height*w/c.width));
+  const s=document.createElement('canvas');s.width=w;s.height=h;
+  const x=s.getContext('2d');x.drawImage(c,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data,g=new Float32Array(w*h);let sum=0;
+  for(let i=0;i<w*h;i++){g[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];sum+=g[i];}
+  let m=0,m2=0,n=0;
+  for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++){
+    const k=j*w+i,l=g[k-w]+g[k+w]+g[k-1]+g[k+1]-4*g[k];m+=l;m2+=l*l;n++;
+  }
+  m/=n;return{bright:sum/(w*h),blur:m2/n-m*m};
+}
+function capture(best,now){
+  const latency=firstSeen!==null?now-firstSeen:0;
+  cooldownUntil=now+3000;matchStart=null;firstSeen=null;
+  const c=document.createElement('canvas');c.width=video.videoWidth;c.height=video.videoHeight;
+  c.getContext('2d').drawImage(video,0,0);
+  const m=metrics(c),sc=scen();
+  const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
+  c.toBlob(b=>{
+    entries.push({id:nextId++,sc,ts:new Date(),cls:best.cls,score:best.score,iou:best.iou,latency,blur:m.blur,bright:m.bright,verdict:null,url:URL.createObjectURL(b)});
+    render();
+  },'image/jpeg',0.9);
+}
+
+/* ---------- 紀錄、標記、統計 ---------- */
+const VL={ok:'可用',bad:'不可用',fa:'誤觸發'};
+function render(){
+  const L=$('list');
+  if(!entries.length){L.innerHTML='<p class="sub">還沒有照片。</p>';renderSum();return;}
+  L.innerHTML='';
+  entries.slice().reverse().forEach(e=>{
+    const d=document.createElement('div');d.className='entry';
+    const img=document.createElement('img');img.src=e.url;img.alt='';
+    img.addEventListener('click',()=>{$('viewerImg').src=e.url;$('viewer').style.display='flex';});
+    const mt=document.createElement('div');mt.className='meta';
+    const bl=e.blur<15?'偏糊':'',br=e.bright<60?'偏暗':(e.bright>205?'過亮':'');
+    mt.innerHTML='#'+e.id+'｜情境 '+SCEN[e.sc]+'<br>'+(e.cls==='cat'?'貓':'狗')+' '+Math.round(e.score*100)+'%｜大小 '+Math.round(e.iou*100)+'%｜延遲 '+(e.latency/1000).toFixed(1)+'s<br>模糊度 '+e.blur.toFixed(0)+' '+bl+'｜亮度 '+e.bright.toFixed(0)+' '+br+'<br>';
+    if(e.verdict){const t=document.createElement('span');t.className='tag '+e.verdict;t.textContent=VL[e.verdict];mt.appendChild(t);}
+    const row=document.createElement('div');row.className='row';
+    [['ok','✅可用'],['bad','不可用'],['fa','誤觸發']].forEach(([k,lab])=>{
+      const b=document.createElement('button');b.textContent=lab;b.style.padding='4px 8px';
+      b.addEventListener('click',()=>{e.verdict=k;render();});row.appendChild(b);
+    });
+    mt.appendChild(row);d.appendChild(img);d.appendChild(mt);L.appendChild(d);
+  });
+  renderSum();
+}
+$('viewer').addEventListener('click',()=>{$('viewer').style.display='none';});
+$('btnMiss').addEventListener('click',()=>{tally[scen()].miss++;renderSum();});
+$('btnCorrectNo').addEventListener('click',()=>{tally[scen()].correctNo++;renderSum();});
+
+function median(a){if(!a.length)return null;a=a.slice().sort((x,y)=>x-y);const k=a.length>>1;return a.length%2?a[k]:(a[k-1]+a[k])/2;}
+function pct(n,d){return d>0?Math.round(n*100/d)+'%':'–';}
+function stats(){
+  return SCEN.map((name,i)=>{
+    const es=entries.filter(e=>e.sc===i&&e.verdict);
+    const ok=es.filter(e=>e.verdict==='ok').length,bad=es.filter(e=>e.verdict==='bad').length,fa=es.filter(e=>e.verdict==='fa').length;
+    const hit=ok+bad,t=tally[i];
+    const med=median(es.filter(e=>e.verdict!=='fa').map(e=>e.latency));
+    return{name,hit,miss:t.miss,fa,correctNo:t.correctNo,ok,bad,med};
+  });
+}
+function renderSum(){
+  const S=stats();
+  let h='<tr><th>情境</th><th>拍到</th><th>漏拍</th><th>觸發率</th><th>誤觸發</th><th>正確未拍</th><th>誤觸發率</th><th>可用</th><th>不可用</th><th>可用率</th><th>中位延遲</th></tr>';
+  S.forEach(s=>{
+    h+='<tr><td>'+s.name+'</td><td>'+s.hit+'</td><td>'+s.miss+'</td><td>'+pct(s.hit,s.hit+s.miss)+'</td><td>'+s.fa+'</td><td>'+s.correctNo+'</td><td>'+pct(s.fa,s.fa+s.correctNo)+'</td><td>'+s.ok+'</td><td>'+s.bad+'</td><td>'+pct(s.ok,s.ok+s.bad)+'</td><td>'+(s.med===null?'–':(s.med/1000).toFixed(1)+'s')+'</td></tr>';
+  });
+  $('sum').innerHTML=h;
+}
+renderSum();
+
+$('btnCsv').addEventListener('click',()=>{
+  const S=stats();
+  let t='情境,拍到,漏拍,觸發率,誤觸發,正確未拍,誤觸發率,可用,不可用,可用率,中位延遲秒\n';
+  S.forEach(s=>{t+=[s.name,s.hit,s.miss,pct(s.hit,s.hit+s.miss),s.fa,s.correctNo,pct(s.fa,s.fa+s.correctNo),s.ok,s.bad,pct(s.ok,s.ok+s.bad),s.med===null?'':(s.med/1000).toFixed(1)].join(',')+'\n';});
+  t+='\n編號,情境,時間,類別,信心,大小比,延遲秒,模糊度,亮度,判定,大小下限,停留毫秒\n';
+  const c=cfg();
+  entries.forEach(e=>{t+=[e.id,e.sc+1,e.ts.toLocaleTimeString(),e.cls,e.score.toFixed(2),e.iou.toFixed(2),(e.latency/1000).toFixed(1),e.blur.toFixed(0),e.bright.toFixed(0),e.verdict?VL[e.verdict]:'未標記',c.thr,c.hold].join(',')+'\n';});
+  $('csv').value=t;
+});
+$('btnCopy').addEventListener('click',()=>{
+  const ta=$('csv');if(!ta.value)$('btnCsv').click();
+  ta.select();
+  try{navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(e2){}}
+});
+})();
+</script>
+</body>
+</html>

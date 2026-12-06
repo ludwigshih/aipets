@@ -3,365 +3,538 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>進框自動拍照 測試頁</title>
+<title>收容所拍攝模板 App（示意原型）</title>
 <style>
-:root{--bg:#f6f4f0;--card:#fff;--ink:#222;--sub:#777;--acc:#c8553d;--ok:#2e8b57;--warn:#d9a21b;--line:#e3ded6}
+:root{--bg:#faf6f0;--card:#fff;--ink:#2b2622;--mut:#8a7f74;--ac:#e07a3f;--ac2:#f6d9c5;--ok:#3a9d5d;--bad:#c94a4a;--ln:#e8dfd3}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"Noto Sans TC","PingFang TC",system-ui,sans-serif;padding:12px;max-width:640px;margin:0 auto}
-h1{font-size:18px;margin:4px 0 2px}
-.sub{color:var(--sub);font-size:13px;margin:0 0 10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
-.card h2{font-size:15px;margin:0 0 8px}
-button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer}
-button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
-button:disabled{opacity:.4}
-button.on{background:var(--ok);color:#fff;border-color:var(--ok)}
-.row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
-.wrap{position:relative;width:100%;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:3/4}
-.wrap video,.wrap canvas{position:absolute;inset:0;width:100%;height:100%}
-.wrap canvas{pointer-events:none}
-.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
-.flash.go{animation:fl .35s}
-@keyframes fl{from{opacity:.85}to{opacity:0}}
-.stat{font-size:13px;color:var(--sub);margin-top:6px;min-height:20px}
-.bad{color:#b3261e}
-label{display:block;font-size:13px;margin-top:8px}
-label b{float:right;font-weight:600}
-input[type=range]{width:100%}
-select{font:inherit;width:100%;padding:8px;border-radius:10px;border:1px solid var(--line)}
-.entry{display:flex;gap:10px;border-top:1px solid var(--line);padding:10px 0}
-.entry img{width:84px;height:84px;object-fit:cover;border-radius:8px;background:#ddd}
-.entry .meta{flex:1;font-size:12.5px}
-.tag{display:inline-block;padding:1px 7px;border-radius:99px;font-size:12px;background:#eee;margin-right:4px}
-.tag.ok{background:#dff3e6;color:var(--ok)}.tag.bad{background:#fbe4e1;color:#b3261e}.tag.fa{background:#fdf0cf;color:#8a6500}
-table{width:100%;border-collapse:collapse;font-size:12px}
-th,td{border-bottom:1px solid var(--line);padding:4px 3px;text-align:center}
-th:first-child,td:first-child{text-align:left}
-textarea{width:100%;height:110px;font:12px monospace}
-#viewer{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:9}
-#viewer img{max-width:100%;max-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Noto Sans TC","PingFang TC",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--ln)}
+header h1{font-size:17px;margin:0}header small{color:var(--mut)}
+nav{display:flex;position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--ln)}
+nav button{flex:1;border:0;background:none;padding:11px 2px;font-size:14px;color:var(--mut);border-bottom:3px solid transparent}
+nav button.on{color:var(--ac);border-color:var(--ac);font-weight:600}
+main{max-width:760px;margin:0 auto;padding:12px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px;margin:10px 0}
+h2{font-size:16px;margin:4px 0 8px}h3{font-size:14px;margin:10px 0 4px}
+label{display:block;font-size:13px;color:var(--mut);margin-top:8px}
+input,select,textarea{width:100%;padding:8px;border:1px solid var(--ln);border-radius:8px;font:inherit;background:#fff}
+button.b{background:var(--ac);color:#fff;border:0;border-radius:9px;padding:9px 14px;font:inherit;margin:4px 4px 0 0}
+button.b.s{background:#fff;color:var(--ac);border:1px solid var(--ac)}
+button.b.d{background:var(--bad)}button.b:disabled{opacity:.4}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:6px 11px;border:1px solid var(--ln);border-radius:20px;background:#fff;font-size:14px}
+.chip.on{background:var(--ac2);border-color:var(--ac);color:#8a3d10;font-weight:600}
+.mut{color:var(--mut);font-size:13px}
+.tag{display:inline-block;background:var(--ac2);color:#8a3d10;border-radius:6px;padding:0 7px;font-size:12px;margin-right:4px}
+.tag.sim{background:#e8e8f6;color:#44448a}
+.stage{position:relative;background:#000;border-radius:10px;overflow:hidden;width:100%}
+.stage video{display:block;width:100%}
+.frame{position:absolute;border:2px dashed #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);transition:border-color .15s}
+.frame.ok{border-color:#5dff8a;border-style:solid}
+.frame svg{width:100%;height:100%;opacity:.55}
+.det{position:absolute;border:2px solid #ffd23f;pointer-events:none}
+.det b{position:absolute;top:-20px;left:0;background:#ffd23f;color:#000;font-size:12px;padding:0 4px}
+.hud{position:absolute;left:8px;bottom:8px;right:8px;display:flex;justify-content:space-between;color:#fff;font-size:13px;text-shadow:0 0 3px #000}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
+.th{flex:0 0 112px;border:3px solid transparent;border-radius:8px;position:relative}
+.th.best{border-color:var(--ok)}.th img{width:100%;display:block;border-radius:5px}
+.th span{position:absolute;left:3px;bottom:3px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:0 4px;border-radius:4px}
+.tp{display:flex;gap:10px;align-items:center;padding:8px;border:1px solid var(--ln);border-radius:10px;margin:6px 0;background:#fff}
+.tp.off{opacity:.45}
+.pv{position:relative;width:84px;height:63px;background:#efe8dc;border-radius:6px;flex:0 0 84px}
+.pv .frame{border:1px dashed #8a7f74;box-shadow:none}.pv .frame svg{opacity:1}
+.ph{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:#efe8dc;display:block}
+.story h1{font-size:22px;margin:6px 0}.story h2{font-size:16px;color:var(--ac);margin:16px 0 4px}
+.story p{margin:4px 0}.story .ch{border-left:3px solid var(--ac2);padding-left:10px;margin:8px 0}
+.story .gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.story .gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
+.disc{font-size:12px;color:var(--mut);border-top:1px solid var(--ln);margin-top:16px;padding-top:8px}
+.sl{display:flex;align-items:center;gap:8px;font-size:13px}.sl input{flex:1;padding:0}
 </style>
 </head>
 <body>
-<h1>進框自動拍照 測試頁</h1>
-<p class="sub">驗證用，不求美觀。流程：開啟相機 → 擺好手機 → 開始偵測 → 讓動物進入虛線框。</p>
+<header><h1>🐾 收容所拍攝模板</h1><small>示意原型 v1 · 資料為模擬</small></header>
+<nav id="tabs">
+ <button data-t="animals" class="on">動物</button>
+ <button data-t="shoot">拍攝</button>
+ <button data-t="obs">觀察</button>
+ <button data-t="story">故事頁</button>
+ <button data-t="tpl">模板</button>
+</nav>
+<main>
+<section id="t-animals" class="on"></section>
+<section id="t-shoot"></section>
+<section id="t-obs"></section>
+<section id="t-story"></section>
+<section id="t-tpl"></section>
+</main>
 
-<div id="httpsWarn" class="card bad" style="display:none">此頁不是 HTTPS，手機瀏覽器會拒絕開啟相機。請改用 GitHub Pages 的網址。</div>
-
-<div class="card">
-  <div class="wrap" id="wrap">
-    <video id="video" playsinline muted></video>
-    <canvas id="overlay"></canvas>
-    <div class="flash" id="flash"></div>
-  </div>
-  <div class="stat" id="status">載入偵測模型中…（第一次約數秒到十幾秒）</div>
-  <div class="stat" id="diag" style="white-space:pre-line;color:#444"></div>
-  <div class="row"><button id="btnRetry" style="display:none">重新載入模型</button></div>
-  <div class="row">
-    <button class="pri" id="btnCam">開啟相機</button>
-    <button id="btnArm" disabled>開始偵測拍照</button>
-    <button id="btnStop" disabled>停止相機</button>
-  </div>
-</div>
-
-<div class="card">
-  <h2>模板框（虛線）</h2>
-  <div class="row" id="presets">
-    <button data-p="0.08,0.50,0.50,0.38">睡姿 下方偏左</button>
-    <button data-p="0.15,0.45,0.70,0.40">趴姿 下方寬</button>
-    <button data-p="0.30,0.15,0.40,0.70">站姿 置中直立</button>
-    <button data-p="0.40,0.20,0.35,0.55">坐姿 偏右</button>
-    <button data-p="0.25,0.12,0.50,0.45">臉部特寫</button>
-  </div>
-  <label>左邊距 X <b id="vX"></b><input type="range" id="sX" min="0" max="95"></label>
-  <label>上邊距 Y <b id="vY"></b><input type="range" id="sY" min="0" max="95"></label>
-  <label>寬 W <b id="vW"></b><input type="range" id="sW" min="5" max="100"></label>
-  <label>高 H <b id="vH"></b><input type="range" id="sH" min="5" max="100"></label>
-</div>
-
-<div class="card">
-  <h2>觸發條件</h2>
-  <label>動物大小下限（佔模板框面積） <b id="vThr"></b><input type="range" id="thr" min="20" max="100" step="5" value="50"></label>
-  <label>需穩定停留（毫秒） <b id="vHold"></b><input type="range" id="hold" min="300" max="3000" step="100" value="1000"></label>
-  <label>最低偵測信心 <b id="vMin"></b><input type="range" id="minScore" min="30" max="90" step="5" value="50"></label>
-  <p class="sub" style="margin-top:8px">觸發規則：動物的中心點落在虛線框內，且動物大小約為框的 下限%～150%，並穩定停留設定的時間。拍照後有 3 秒冷卻。偵測類別只認「貓、狗」，其他物體（玩偶、人）只用灰框顯示，方便你看有沒有被誤認。</p>
-</div>
-
-<div class="card">
-  <h2>目前測試情境</h2>
-  <select id="scenario"></select>
-  <div class="row">
-    <button id="btnMiss">＋漏拍（該拍沒拍）</button>
-    <button id="btnCorrectNo">＋正確未觸發（不該拍也沒拍）</button>
-  </div>
-  <p class="sub">每張照片拍出後，請在下方標記：可用／不可用（品質差）／誤觸發（不該拍）。標記完才會算進統計。請勿重新整理頁面，資料不會保存。</p>
-</div>
-
-<div class="card">
-  <h2>拍攝紀錄</h2>
-  <div id="list"><p class="sub">還沒有照片。</p></div>
-</div>
-
-<div class="card">
-  <h2>統計</h2>
-  <div style="overflow-x:auto"><table id="sum"></table></div>
-  <div class="row"><button id="btnCsv">產生 CSV</button><button id="btnCopy">複製</button></div>
-  <textarea id="csv" readonly placeholder="按「產生 CSV」後，可複製貼到試算表"></textarea>
-  <p class="sub">模糊度與亮度只是參考數值（模糊度越大越清楚），最終「可用」請以你的專業目視判斷為準。</p>
-</div>
-
-<div id="viewer"><img id="viewerImg" alt=""></div>
-
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3"></script>
 <script>
-(function(){
-'use strict';
-const $=id=>document.getElementById(id);
-const SCEN=['1 靜止睡在框內','2 走進框／走出框','3 只有一半身體在框內','4 深色毛＋昏暗光線','5 隔著網格（洗衣籃、烤網）','6 沒有動物（手、抱枕、玩偶、鞋）','7 逆光（動物在窗前）'];
-const video=$('video'), cv=$('overlay'), ctx=cv.getContext('2d');
-let model=null, stream=null, running=false, armed=false;
-let T={x:.08,y:.5,w:.5,h:.38};
-let matchStart=null, firstSeen=null, lastSeen=0, cooldownUntil=0;
-let fps=0, infMs=0, lastFrame=performance.now(), cur=null, nextId=1;
-const entries=[];
-const tally=SCEN.map(()=>({miss:0,correctNo:0}));
+/* ============ 工具 ============ */
+const $=(s,e=document)=>e.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY=864e5;
+const fmtD=t=>{const d=new Date(t);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const SP={cat:'貓',dog:'狗'};
+const DISC='本作品提供之資訊僅供輔助參考，不能取代獸醫師之診斷、治療或專業建議。貓犬之健康與營養需求可能因個體狀況而異，如有健康疑慮或需要調整飲食與照護方式，請諮詢合格獸醫師。';
 
-if(location.protocol!=='https:' && location.hostname!=='localhost' && location.hostname!=='127.0.0.1'){ $('httpsWarn').style.display='block'; }
+/* ============ 儲存（IndexedDB） ============ */
+const DB={
+  open(){return new Promise((res,rej)=>{const r=indexedDB.open('aipets',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+  async get(k){try{const db=await this.open();return await new Promise(res=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}catch(e){return null}},
+  async set(k,v){try{const db=await this.open();db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){console.warn(e)}}
+};
+let S=null,saveT=0;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>DB.set('state',S),300)}
 
-SCEN.forEach((s,i)=>{const o=document.createElement('option');o.value=i;o.textContent=s;$('scenario').appendChild(o);});
-const scen=()=>parseInt($('scenario').value,10);
-
-function status(t,bad){const el=$('status');el.textContent=t;el.className='stat'+(bad?' bad':'');}
-
-/* ---------- 模板與設定 ---------- */
-function syncSliders(){
-  $('sX').value=Math.round(T.x*100);$('sY').value=Math.round(T.y*100);
-  $('sW').value=Math.round(T.w*100);$('sH').value=Math.round(T.h*100);
-  $('vX').textContent=Math.round(T.x*100)+'%';$('vY').textContent=Math.round(T.y*100)+'%';
-  $('vW').textContent=Math.round(T.w*100)+'%';$('vH').textContent=Math.round(T.h*100)+'%';
-}
-['sX','sY','sW','sH'].forEach(id=>$(id).addEventListener('input',()=>{
-  T={x:$('sX').value/100,y:$('sY').value/100,w:$('sW').value/100,h:$('sH').value/100};
-  T.w=Math.min(T.w,1-T.x);T.h=Math.min(T.h,1-T.y);syncSliders();
-}));
-document.querySelectorAll('#presets button').forEach(b=>b.addEventListener('click',()=>{
-  const p=b.dataset.p.split(',').map(Number);T={x:p[0],y:p[1],w:p[2],h:p[3]};syncSliders();
-}));
-function cfg(){return{thr:$('thr').value/100,hold:+$('hold').value,min:$('minScore').value/100};}
-function syncCfg(){const c=cfg();$('vThr').textContent=Math.round(c.thr*100)+'%（上限 150%）';$('vHold').textContent=c.hold+' ms';$('vMin').textContent=Math.round(c.min*100)+'%';}
-['thr','hold','minScore'].forEach(id=>$(id).addEventListener('input',syncCfg));
-syncSliders();syncCfg();
-
-/* ---------- 模型 ---------- */
-const diagLines=[];
-function diag(t){diagLines.push(t);$('diag').textContent=diagLines.join('\n');}
-window.addEventListener('error',e=>diag('! '+e.message));
-function withTimeout(p,ms,label){return new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error(label+' 逾時（'+Math.round(ms/1000)+' 秒）')),ms);p.then(v=>{clearTimeout(t);res(v);},e=>{clearTimeout(t);rej(e);});});}
-const MODEL_URL='https://storage.googleapis.com/tfjs-models/savedmodel/ssdlite_mobilenet_v2/model.json';
-async function loadModel(){
-  diagLines.length=0;$('btnRetry').style.display='none';
-  if(typeof cocoSsd==='undefined'||typeof tf==='undefined'){
-    diag('✗ 偵測函式庫沒載入（cdn.jsdelivr.net 可能被擋或網路不穩）');status('函式庫載入失敗',true);$('btnRetry').style.display='';return;
+/* ============ 模板庫（資料 / 可抽換） ============ */
+const POSES={
+ sleep:{n:'睡姿',f:[.12,.42,.76,.42],sp:['cat','dog']},
+ lie:{n:'趴姿',f:[.12,.38,.76,.48],sp:['cat','dog']},
+ sit:{n:'坐姿',f:[.30,.16,.40,.70],sp:['cat','dog']},
+ stand:{n:'站姿／走動',f:[.08,.28,.84,.52],sp:['cat','dog']},
+ face:{n:'臉部特寫',f:[.20,.10,.60,.74],sp:['cat','dog']},
+ stretch:{n:'伸展',f:[.08,.38,.84,.42],sp:['cat']},
+ play:{n:'玩耍',f:[.10,.24,.80,.58],sp:['cat','dog']}
+};
+const CONDS={
+ mesh:{n:'籠內隔網',tip:'鏡頭貼近網格或對準網孔，避免網格擋住臉；光線不足時先開籠區燈。',k:.9},
+ yard:{n:'放風／戶外',tip:'蹲低到動物視線高度，背景盡量單純；等動物自然停下來再拍。',k:1},
+ window:{n:'窗邊自然光',tip:'讓光從側面來，不要正對強光；動物在光裡時再拍。',k:1},
+ human:{n:'有人陪伴互動',tip:'請另一位人員陪伴，拍攝者保持安靜；拍動物望向人的瞬間。',k:1}
+};
+const TIPS={
+ sleep:'等牠完全放鬆再拍，不要吵醒；拍整個身體輪廓。',
+ lie:'鏡頭放低，與動物眼睛同高；保留一點頭部上方空間。',
+ sit:'讓動物在畫面中央偏上，保留腳邊空間。',
+ stand:'留出行進方向前方的空間，動物不要貼邊。',
+ face:'臉占畫面大部分，對焦在眼睛；不要用閃光燈。',
+ stretch:'整個身體入鏡，等伸展到最長的瞬間。',
+ play:'用玩具引導視線，連拍幾張挑最清楚的。'
+};
+function buildTemplates(){
+  const out=[];
+  for(const sp of['cat','dog'])for(const[pk,p]of Object.entries(POSES)){
+    if(!p.sp.includes(sp))continue;
+    for(const[ck,c]of Object.entries(CONDS)){
+      const f=p.f.slice();
+      if(ck==='mesh'){f[0]+=.04;f[2]-=.08}
+      out.push({id:`${sp}-${pk}-${ck}`,species:sp,pose:pk,cond:ck,name:`${p.n}・${c.n}`,
+        frame:f.map(v=>+v.toFixed(3)),tips:TIPS[pk]+' '+c.tip,style:'親和',enabled:true});
+    }
   }
-  diag('✓ 函式庫已載入（tfjs '+tf.version.tfjs+'）');
-  try{
-    try{await withTimeout(tf.setBackend('webgl'),8000,'webgl');await tf.ready();}
-    catch(e){diag('… webgl 不可用（'+e.message+'），改用 cpu');await tf.setBackend('cpu');await tf.ready();}
-    diag('✓ 運算後端：'+tf.getBackend());
-    try{const r=await withTimeout(fetch(MODEL_URL,{cache:'no-store'}),15000,'連線模型伺服器');diag('✓ 模型伺服器可連線（HTTP '+r.status+'）');}
-    catch(e){diag('✗ 連不到模型伺服器 storage.googleapis.com：'+e.message);throw e;}
-    const t0=performance.now();
-    const tick=setInterval(()=>{if(!running)status('下載模型中… '+Math.round((performance.now()-t0)/1000)+' 秒');},1000);
-    try{model=await withTimeout(cocoSsd.load({base:'lite_mobilenet_v2'}),90000,'下載模型');}finally{clearInterval(tick);}
-    diag('✓ 模型就緒（'+Math.round((performance.now()-t0)/1000)+' 秒）');
-    status('模型就緒。');if(running)$('btnArm').disabled=false;
-  }catch(e){diag('✗ 失敗：'+e.message);status('模型載入失敗：'+e.message,true);$('btnRetry').style.display='';}
+  return out;
 }
-$('btnRetry').addEventListener('click',loadModel);
-loadModel();
-
-/* ---------- 相機 ---------- */
-$('btnCam').addEventListener('click',async()=>{
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){status('此瀏覽器不支援相機，或不是 HTTPS。',true);return;}
-  try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
-    video.srcObject=stream;await video.play();
-    const W=video.videoWidth,H=video.videoHeight;
-    cv.width=W;cv.height=H;$('wrap').style.aspectRatio=W+'/'+H;
-    running=true;$('btnArm').disabled=!model;$('btnStop').disabled=false;$('btnCam').disabled=true;
-    try{if(navigator.wakeLock)navigator.wakeLock.request('screen');}catch(e){}
-    status('相機已開啟（'+W+'×'+H+'）。'+(model?'按「開始偵測拍照」。':'模型還在載入，完成後才能偵測。'));
-    requestAnimationFrame(loop);
-  }catch(e){status('無法開啟相機：'+e.message,true);}
-});
-$('btnStop').addEventListener('click',()=>{
-  running=false;armed=false;$('btnArm').classList.remove('on');$('btnArm').textContent='開始偵測拍照';
-  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
-  video.srcObject=null;ctx.clearRect(0,0,cv.width,cv.height);
-  $('btnCam').disabled=false;$('btnArm').disabled=true;$('btnStop').disabled=true;status('相機已停止。');
-});
-$('btnArm').addEventListener('click',()=>{
-  armed=!armed;matchStart=null;firstSeen=null;
-  $('btnArm').classList.toggle('on',armed);$('btnArm').textContent=armed?'偵測中（點一下暫停）':'開始偵測拍照';
-});
-
-/* ---------- 幾何 ---------- */
-function iou(a,b){
-  const x1=Math.max(a[0],b[0]),y1=Math.max(a[1],b[1]),x2=Math.min(a[0]+a[2],b[0]+b[2]),y2=Math.min(a[1]+a[3],b[1]+b[3]);
-  const inter=Math.max(0,x2-x1)*Math.max(0,y2-y1);const u=a[2]*a[3]+b[2]*b[3]-inter;return u>0?inter/u:0;
-}
-
-/* 吻合規則：動物中心在模板框內，且動物面積為模板框面積的 下限%～150% */
-const MAXR=1.5;
-function fit(a,r){
-  const cx=a[0]+a[2]/2,cy=a[1]+a[3]/2;
-  const inside=cx>=r[0]&&cx<=r[0]+r[2]&&cy>=r[1]&&cy<=r[1]+r[3];
-  return{inside,ratio:(a[2]*a[3])/(r[2]*r[3])};
-}
-/* ---------- 主迴圈 ---------- */
-async function loop(){
-  if(!running)return;
-  const t0=performance.now();let preds=[];
-  if(model){try{preds=await model.detect(video,12,0.25);}catch(e){}}else{await new Promise(r=>setTimeout(r,250));}
-  const now=performance.now();
-  infMs=now-t0;fps=0.9*fps+0.1*(1000/Math.max(1,now-lastFrame));lastFrame=now;
-  handle(preds,now);draw(preds,now);
-  requestAnimationFrame(loop);
-}
-
-function handle(preds,now){
-  const c=cfg(),W=cv.width,H=cv.height;
-  const rect=[T.x*W,T.y*H,T.w*W,T.h*H];
-  const animals=preds.filter(p=>(p.class==='cat'||p.class==='dog')&&p.score>=c.min);
-  if(animals.length){lastSeen=now;if(firstSeen===null&&armed)firstSeen=now;}
-  else if(firstSeen!==null&&now-lastSeen>2000){firstSeen=null;}
-  let best=null;
-  animals.forEach(a=>{
-    const f=fit(a.bbox,rect),ok=f.inside&&f.ratio>=c.thr&&f.ratio<=MAXR;
-    const cand={cls:a.class,score:a.score,bbox:a.bbox,iou:f.ratio,inside:f.inside,ok};
-    if(!best||(cand.ok&&!best.ok)||(cand.ok===best.ok&&cand.score>best.score))best=cand;
-  });
-  cur=best;
-  if(armed&&now>=cooldownUntil&&best&&best.ok){
-    if(matchStart===null)matchStart=now;
-    if(now-matchStart>=c.hold)capture(best,now);
-  }else matchStart=null;
-}
-
-function draw(preds,now){
-  const W=cv.width,H=cv.height,lw=Math.max(2,W/300),fs=Math.max(12,W/32);
-  ctx.clearRect(0,0,W,H);
-  preds.forEach(p=>{
-    const isA=(p.class==='cat'||p.class==='dog');
-    ctx.lineWidth=isA?lw*1.5:lw*.6;ctx.strokeStyle=isA?'#4fc3f7':'rgba(255,255,255,.55)';
-    ctx.strokeRect(p.bbox[0],p.bbox[1],p.bbox[2],p.bbox[3]);
-    ctx.fillStyle=isA?'#4fc3f7':'rgba(255,255,255,.8)';ctx.font=fs*.8+'px sans-serif';
-    ctx.fillText(p.class+' '+Math.round(p.score*100)+'%',p.bbox[0]+4,Math.max(fs,p.bbox[1]-4));
-  });
-  const x=T.x*W,y=T.y*H,w=T.w*W,h=T.h*H;
-  const matching=matchStart!==null,seen=!!cur;
-  ctx.setLineDash([lw*4,lw*3]);ctx.lineWidth=lw*1.8;
-  ctx.strokeStyle=matching?'#43d17a':(seen?'#ffc933':'#ffffff');ctx.strokeRect(x,y,w,h);ctx.setLineDash([]);
-  if(matching){
-    const pr=Math.min(1,(now-matchStart)/cfg().hold);
-    ctx.fillStyle='#43d17a';ctx.fillRect(x,y+h+lw*2,w*pr,lw*3);
+/* 非寫實示意圖（刻意不是動物照片或 AI 生成圖） */
+function illus(sp,pose){
+  const a='fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
+  const ears=(x,y,r)=>sp==='cat'
+    ?`<path ${a} d="M${x-r},${y-r*.6} L${x-r*.9},${y-r*1.6} L${x-r*.25},${y-r*.95} M${x+r},${y-r*.6} L${x+r*.9},${y-r*1.6} L${x+r*.25},${y-r*.95}"/>`
+    :`<path ${a} d="M${x-r},${y-r*.7} Q${x-r*1.5},${y} ${x-r*1.1},${y+r*.7} M${x+r},${y-r*.7} Q${x+r*1.5},${y} ${x+r*1.1},${y+r*.7}"/>`;
+  const el=(cx,cy,rx,ry,rot=0)=>`<ellipse ${a} cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${cx} ${cy})"/>`;
+  let g='';
+  switch(pose){
+   case'sleep':g=el(50,62,38,20)+el(24,64,11,10)+ears(24,60,9)+`<path ${a} d="M86,70 Q98,60 90,48"/>`;break;
+   case'lie':g=el(46,64,36,18)+el(80,52,11,10)+ears(80,48,9)+`<path ${a} d="M10,68 Q2,58 8,50"/>`;break;
+   case'sit':g=el(50,68,20,28)+el(50,28,14,13)+ears(50,24,12)+`<path ${a} d="M68,88 Q90,86 86,66"/>`;break;
+   case'stand':g=el(46,44,34,15)+el(86,34,10,9)+ears(86,30,8)+`<path ${a} d="M22,56 V82 M34,58 V82 M56,58 V82 M68,56 V82 M12,40 Q2,30 8,20"/>`;break;
+   case'face':g=el(50,54,32,28)+ears(50,38,26)+`<circle cx="38" cy="50" r="2.6" fill="#fff"/><circle cx="62" cy="50" r="2.6" fill="#fff"/><path ${a} d="M46,62 L50,66 L54,62"/>`;break;
+   case'stretch':g=el(50,56,38,13,-8)+el(90,44,9,8)+ears(90,40,7)+`<path ${a} d="M18,64 L8,80 M30,66 L24,82"/>`;break;
+   case'play':g=el(40,56,28,14,-14)+el(70,38,10,9)+ears(70,34,8)+`<circle ${a} cx="90" cy="70" r="6"/><path ${a} d="M80,44 Q88,56 90,64"/>`;break;
   }
-  let s=model?('FPS '+fps.toFixed(1)+'｜推論 '+Math.round(infMs)+' ms'):'相機運作中，模型還在載入…';
-  if(armed)s+='｜偵測中';
-  if(cur)s+='｜'+(cur.cls==='cat'?'貓':'狗')+' '+Math.round(cur.score*100)+'%　'+(cur.inside?'中心在框內':'中心在框外')+'　大小 '+Math.round(cur.iou*100)+'%';
-  else if(model)s+='｜未偵測到貓狗';
-  $('status').textContent=s;$('status').className='stat';
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">${g}</svg>`;
+}
+function frameDiv(t,cls=''){const[x,y,w,h]=t.frame;
+  return `<div class="frame ${cls}" style="left:${x*100}%;top:${y*100}%;width:${w*100}%;height:${h*100}%">${illus(t.species,t.pose)}</div>`}
+
+/* ============ 觀察欄位（幾下點選） ============ */
+const DIMS={
+ activity:{n:'活力',o:['偏安靜','適中','很活潑']},
+ social:{n:'對人',o:['保持距離','觀望後靠近','主動靠近']},
+ meal:{n:'吃飯情形',o:['吃得少','正常','吃得很快']},
+ calm:{n:'面對環境',o:['容易緊張','普通','很淡定']}
+};
+const CTX=['籠內','放風','互動中','用餐時','陌生人來訪'];
+
+/* ============ 模擬資料 ============ */
+function seed(){
+  const now=Date.now();
+  let r=7;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
+  const mk=(name,species,sex,age,color,size,feat,likes,days,base,notes)=>{
+    const obs=[];
+    for(let i=0;i<9;i++){
+      const t=now-(days-i*Math.floor(days/9))*DAY;
+      const clamp=v=>Math.max(1,Math.min(3,Math.round(v)));
+      const prog=i/8;
+      obs.push({id:uid(),ts:t,
+        activity:clamp(base[0]+(rnd()-.5)*1.2),
+        social:clamp(base[1]+prog*1.4+(rnd()-.5)*.8),
+        meal:clamp(base[2]+(rnd()-.5)*.8),
+        calm:clamp(base[3]+prog*.9+(rnd()-.5)*.8),
+        ctx:[CTX[Math.floor(rnd()*5)]],note:notes[i]||''});
+    }
+    return {id:uid(),name,species,sex,age,neutered:'已絕育',arrival:now-days*DAY-3*DAY,color,size,feat,likes,
+      style:'親和',photos:[],obs,sim:true};
+  };
+  return {v:1,
+    animals:[
+      mk('小橘','cat','男生','約 2 歲','橘白相間','中型','右耳有一個小缺口',['窗邊曬太陽','逗貓棒'],56,[1.6,1.2,2,1.4],
+        ['第一次願意在放風時走出籠子','','今天主動蹭了志工的手','','','聽到開罐頭聲音會抬頭','','','現在會在籠邊等人']),
+      mk('阿黑','dog','男生','約 3 歲','黑色短毛','中大型','胸前有一小撮白毛',['散步','拉繩玩具'],40,[2.6,2.4,2.6,2.2],
+        ['','散步時會一直回頭看人','','','在放風場很愛追球','','','','見到陌生人搖尾巴']),
+      mk('小灰','cat','女生','約 1 歲','灰色虎斑','小型','眼睛是淡綠色',['紙箱','安靜的角落'],30,[1.3,1.1,1.7,1.2],
+        ['','很愛躲在紙箱裡','','','','今天第一次在人面前吃東西','','',''])
+    ],
+    templates:buildTemplates(),
+    set:{ratio:50,hold:1000,score:.5}
+  };
 }
 
-/* ---------- 拍照與品質數值 ---------- */
-function metrics(c){
-  const w=256,h=Math.max(8,Math.round(c.height*w/c.width));
-  const s=document.createElement('canvas');s.width=w;s.height=h;
-  const x=s.getContext('2d');x.drawImage(c,0,0,w,h);
-  const d=x.getImageData(0,0,w,h).data,g=new Float32Array(w*h);let sum=0;
-  for(let i=0;i<w*h;i++){g[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];sum+=g[i];}
-  let m=0,m2=0,n=0;
-  for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++){
-    const k=j*w+i,l=g[k-w]+g[k+w]+g[k-1]+g[k+1]-4*g[k];m+=l;m2+=l*l;n++;
-  }
-  m/=n;return{bright:sum/(w*h),blur:m2/n-m*m};
+/* ============ 故事引擎（規則式 JavaScript，非 AI） ============ */
+const STYLES=['親和','溫柔','活力'];
+const PH={ // [親和, 溫柔, 活力]
+ activity:[
+  ['多半安安靜靜的，喜歡自己看看四周','大多時候很安靜，慢慢地觀察身邊的一切','步調悠哉，不急著衝出去'],
+  ['玩的時候玩，休息的時候休息','動靜之間很自在','精神不錯，該動就動'],
+  ['精力旺盛，一出籠就想探索','總是帶著滿滿的好奇心','活力十足，停不下來']],
+ social:[
+  ['對人比較保持距離，需要多一點時間','還在慢慢認識人，願意給牠一點空間嗎','先觀察，不急著靠近'],
+  ['會先看看，確認安全後才靠近','常常先觀望一下，再一點一點靠近','先觀察一下，然後就會湊過來'],
+  ['常常主動靠近人','很願意親近身邊的人','見到人就想打招呼']],
+ meal:[
+  ['用餐時吃得比較少','吃飯的步調比較慢','吃飯時比較挑剔'],
+  ['用餐情形穩定','吃飯的節奏很規律','飯量穩定'],
+  ['用餐時吃得很快','對食物很感興趣','一開飯就很積極']],
+ calm:[
+  ['面對陌生的聲音或人，容易緊張','對環境的變化比較敏感','遇到新狀況會需要先停下來'],
+  ['對新環境的反應普通','遇到新事物會看看再決定','適應速度算是一般'],
+  ['面對新狀況很淡定','在不同場合都能放鬆','很能隨遇而安']]
+};
+const UP={activity:'比前幾週更有精神了',social:'比前幾週更願意靠近人了',meal:'吃飯的情形與前幾週不太一樣，由照護人員持續記錄',calm:'比前幾週更放鬆了'};
+const DOWN={activity:'最近比較安靜',social:'最近比較保持距離',meal:'吃飯的情形與前幾週不太一樣，由照護人員持續記錄',calm:'最近對環境比較敏感'};
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const lv=m=>Math.max(0,Math.min(2,Math.round(m)-1));
+function dimStats(obs,k){
+  const v=obs.map(o=>o[k]);const recent=v.slice(-5);const m=mean(recent);
+  const same=recent.every(x=>x===recent[0]);
+  const last3=v.slice(-3),prev=v.slice(-6,-3);
+  const trend=prev.length?mean(last3)-mean(prev):0;
+  return{m,same,n:recent.length,trend};
 }
-function capture(best,now){
-  const latency=firstSeen!==null?now-firstSeen:0;
-  cooldownUntil=now+3000;matchStart=null;firstSeen=null;
-  const c=document.createElement('canvas');c.width=video.videoWidth;c.height=video.videoHeight;
-  c.getContext('2d').drawImage(video,0,0);
-  const m=metrics(c),sc=scen();
-  const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
-  c.toBlob(b=>{
-    entries.push({id:nextId++,sc,ts:new Date(),cls:best.cls,score:best.score,iou:best.iou,latency,blur:m.blur,bright:m.bright,verdict:null,url:URL.createObjectURL(b)});
-    render();
-  },'image/jpeg',0.9);
+function matchLines(st,sp){
+  const out=[];const w=SP[sp];
+  const{activity:a,social:s,calm:c}=st;
+  if(s.m>=2.4&&c.m>=2.2)out.push(`紀錄中的牠面對人時能慢慢放鬆，可能適合第一次養${w}的家庭`);
+  if(s.m<=1.7)out.push(`需要時間建立信任，適合願意放慢腳步、給牠一點空間的家`);
+  if(a.m>=2.4)out.push(`活力充沛，適合能固定安排${sp==='dog'?'散步與玩耍':'互動與玩耍'}時間的家`);
+  if(a.m<=1.7&&c.m>=2)out.push(`步調安靜，適合作息規律、環境安靜的家`);
+  if(c.m<=1.7)out.push(`對環境變化比較敏感，適合環境穩定的家`);
+  return out.slice(0,3);
 }
-
-/* ---------- 紀錄、標記、統計 ---------- */
-const VL={ok:'可用',bad:'不可用',fa:'誤觸發'};
-function render(){
-  const L=$('list');
-  if(!entries.length){L.innerHTML='<p class="sub">還沒有照片。</p>';renderSum();return;}
-  L.innerHTML='';
-  entries.slice().reverse().forEach(e=>{
-    const d=document.createElement('div');d.className='entry';
-    const img=document.createElement('img');img.src=e.url;img.alt='';
-    img.addEventListener('click',()=>{$('viewerImg').src=e.url;$('viewer').style.display='flex';});
-    const mt=document.createElement('div');mt.className='meta';
-    const bl=e.blur<15?'偏糊':'',br=e.bright<60?'偏暗':(e.bright>205?'過亮':'');
-    mt.innerHTML='#'+e.id+'｜情境 '+SCEN[e.sc]+'<br>'+(e.cls==='cat'?'貓':'狗')+' '+Math.round(e.score*100)+'%｜大小 '+Math.round(e.iou*100)+'%｜延遲 '+(e.latency/1000).toFixed(1)+'s<br>模糊度 '+e.blur.toFixed(0)+' '+bl+'｜亮度 '+e.bright.toFixed(0)+' '+br+'<br>';
-    if(e.verdict){const t=document.createElement('span');t.className='tag '+e.verdict;t.textContent=VL[e.verdict];mt.appendChild(t);}
-    const row=document.createElement('div');row.className='row';
-    [['ok','✅可用'],['bad','不可用'],['fa','誤觸發']].forEach(([k,lab])=>{
-      const b=document.createElement('button');b.textContent=lab;b.style.padding='4px 8px';
-      b.addEventListener('click',()=>{e.verdict=k;render();});row.appendChild(b);
+function weeks(obs,t0){
+  const m=new Map();
+  for(const o of obs){const k=Math.floor((o.ts-t0)/(7*DAY));(m.get(k)||m.set(k,[]).get(k)).push(o)}
+  return[...m.entries()].sort((a,b)=>a[0]-b[0]);
+}
+function composeStory(a){
+  const si=Math.max(0,STYLES.indexOf(a.style));
+  const days=Math.max(1,Math.floor((Date.now()-a.arrival)/DAY));
+  const obs=a.obs.slice().sort((x,y)=>x.ts-y.ts);
+  const R={name:a.name,sim:!!a.sim,days};
+  R.looks=`${a.name}是一隻${a.age||''}的${SP[a.species]}${a.sex?`（${a.sex}）`:''}，${[a.color,a.size&&a.size+'體型',a.feat].filter(Boolean).join('，')}。`;
+  R.intro=`牠在 ${fmtD(a.arrival)} 來到收容所，到今天已經 ${days} 天。`+(a.likes&&a.likes.length?`照護人員觀察到牠喜歡：${a.likes.join('、')}。`:'');
+  if(obs.length<3){
+    R.state=['目前觀察紀錄還不多（'+obs.length+' 筆），我們會持續記錄，之後這裡會長出更多關於'+a.name+'的故事。'];
+    R.match=[];R.chapters=[];R.change=[];
+  }else{
+    const st={};for(const k in DIMS)st[k]=dimStats(obs,k);
+    R.state=['activity','social','calm','meal'].map(k=>{
+      const t=PH[k][lv(st[k].m)][si];
+      return`${DIMS[k].n}：${st[k].same?'最近 '+st[k].n+' 次紀錄都是':'最近 '+st[k].n+' 次紀錄中大多是'}「${t}」。`;
     });
-    mt.appendChild(row);d.appendChild(img);d.appendChild(mt);L.appendChild(d);
-  });
-  renderSum();
+    R.change=[];
+    for(const k of['social','calm','activity','meal']){
+      if(st[k].trend>=.67)R.change.push(`${a.name}${UP[k]}。`);
+      else if(st[k].trend<=-.67)R.change.push(`${a.name}${DOWN[k]}。`);
+    }
+    R.match=matchLines(st,a.species);
+    const t0=obs[0].ts;
+    R.chapters=weeks(obs,t0).map(([k,list],i)=>{
+      const first=list[0].ts,last=list[list.length-1].ts;
+      const best=['social','calm','activity'].map(d=>({d,m:mean(list.map(o=>o[d]))})).sort((x,y)=>Math.abs(y.m-2)-Math.abs(x.m-2))[0];
+      const line=`${DIMS[best.d].n}：${PH[best.d][lv(best.m)][si]}。`;
+      const notes=list.filter(o=>o.note).map(o=>`「${o.note}」`);
+      return{title:`第 ${i+1} 週`,range:fmtD(first)+(last-first>DAY?' – '+fmtD(last):''),text:line+(notes.length?`照護人員寫下：${notes.join('；')}`:''),n:list.length};
+    });
+  }
+  R.photos=a.photos.slice().sort((x,y)=>(y.best?1:0)-(x.best?1:0));
+  return R;
 }
-$('viewer').addEventListener('click',()=>{$('viewer').style.display='none';});
-$('btnMiss').addEventListener('click',()=>{tally[scen()].miss++;renderSum();});
-$('btnCorrectNo').addEventListener('click',()=>{tally[scen()].correctNo++;renderSum();});
+function storyHTML(a,forExport){
+  const R=composeStory(a);
+  const cover=R.photos[0]?`<img class="ph" src="${R.photos[0].url}" alt="${esc(a.name)}">`
+    :`<div class="ph" style="display:flex;align-items:center;justify-content:center;background:#7a6f63;color:#fff"><div style="width:55%;aspect-ratio:1">${illus(a.species,'sit')}</div></div>`;
+  const cap=R.photos[0]?'':`<div class="mut">（尚無照片，以示意圖代替）</div>`;
+  return `<div class="story">${cover}${cap}
+   <h1>${esc(a.name)}${R.sim?' <span class="tag sim">模擬資料</span>':''}</h1>
+   <p>${esc(R.looks)}</p><p>${esc(R.intro)}</p>
+   <h2>牠現在的樣子</h2>${R.state.map(t=>`<p>${esc(t)}</p>`).join('')}
+   ${R.change.length?`<h2>最近的變化</h2>${R.change.map(t=>`<p>${esc(t)}</p>`).join('')}`:''}
+   ${R.match.length?`<h2>可能適合的家</h2>${R.match.map(t=>`<p>・${esc(t)}</p>`).join('')}<p class="mut">以上依觀察紀錄整理，僅供參考，歡迎預約見面了解。</p>`:''}
+   ${R.chapters.length?`<h2>牠的故事（每週更新）</h2>${R.chapters.map(c=>`<div class="ch"><b>${c.title}</b> <span class="mut">${c.range}・${c.n} 筆紀錄</span><p>${esc(c.text)}</p></div>`).join('')}`:''}
+   ${R.photos.length?`<h2>照片</h2><div class="gal">${R.photos.slice(0,9).map(p=>`<img src="${p.url}" alt="">`).join('')}</div>`:''}
+   <div class="disc">${R.sim?'※ 本頁動物、日期與觀察內容均為示意用模擬資料，並非真實動物。<br>':''}故事文字由程式依工作人員填寫的紀錄以固定規則組合，不含 AI 生成的內容，也不虛構動物的過往。<br>${DISC}</div></div>`;
+}
+function exportStory(a){
+  const css=document.querySelector('style').textContent;
+  const html=`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(a.name)}的故事</title><style>${css}</style></head><body><main>${storyHTML(a,true)}</main></body></html>`;
+  const u=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+  const l=document.createElement('a');l.href=u;l.download=`${a.name}-story.html`;l.click();setTimeout(()=>URL.revokeObjectURL(u),2000);
+}
 
-function median(a){if(!a.length)return null;a=a.slice().sort((x,y)=>x-y);const k=a.length>>1;return a.length%2?a[k]:(a[k-1]+a[k])/2;}
-function pct(n,d){return d>0?Math.round(n*100/d)+'%':'–';}
-function stats(){
-  return SCEN.map((name,i)=>{
-    const es=entries.filter(e=>e.sc===i&&e.verdict);
-    const ok=es.filter(e=>e.verdict==='ok').length,bad=es.filter(e=>e.verdict==='bad').length,fa=es.filter(e=>e.verdict==='fa').length;
-    const hit=ok+bad,t=tally[i];
-    const med=median(es.filter(e=>e.verdict!=='fa').map(e=>e.latency));
-    return{name,hit,miss:t.miss,fa,correctNo:t.correctNo,ok,bad,med};
-  });
+/* ============ 畫面 ============ */
+let cur={animal:null,tpl:null,obs:{},ctx:[]};
+const A=()=>S.animals.find(a=>a.id===cur.animal)||S.animals[0];
+function animalSel(id,onchange){
+  return `<select id="${id}" onchange="${onchange}">${S.animals.map(a=>`<option value="${a.id}" ${a.id===A().id?'selected':''}>${esc(a.name)}（${SP[a.species]}）</option>`).join('')}</select>`;
 }
-function renderSum(){
-  const S=stats();
-  let h='<tr><th>情境</th><th>拍到</th><th>漏拍</th><th>觸發率</th><th>誤觸發</th><th>正確未拍</th><th>誤觸發率</th><th>可用</th><th>不可用</th><th>可用率</th><th>中位延遲</th></tr>';
-  S.forEach(s=>{
-    h+='<tr><td>'+s.name+'</td><td>'+s.hit+'</td><td>'+s.miss+'</td><td>'+pct(s.hit,s.hit+s.miss)+'</td><td>'+s.fa+'</td><td>'+s.correctNo+'</td><td>'+pct(s.fa,s.fa+s.correctNo)+'</td><td>'+s.ok+'</td><td>'+s.bad+'</td><td>'+pct(s.ok,s.ok+s.bad)+'</td><td>'+(s.med===null?'–':(s.med/1000).toFixed(1)+'s')+'</td></tr>';
-  });
-  $('sum').innerHTML=h;
-}
-renderSum();
+function setAnimal(v){cur.animal=v;cur.tpl=null;render()}
 
-$('btnCsv').addEventListener('click',()=>{
-  const S=stats();
-  let t='情境,拍到,漏拍,觸發率,誤觸發,正確未拍,誤觸發率,可用,不可用,可用率,中位延遲秒\n';
-  S.forEach(s=>{t+=[s.name,s.hit,s.miss,pct(s.hit,s.hit+s.miss),s.fa,s.correctNo,pct(s.fa,s.fa+s.correctNo),s.ok,s.bad,pct(s.ok,s.ok+s.bad),s.med===null?'':(s.med/1000).toFixed(1)].join(',')+'\n';});
-  t+='\n編號,情境,時間,類別,信心,大小比,延遲秒,模糊度,亮度,判定,大小下限,停留毫秒\n';
-  const c=cfg();
-  entries.forEach(e=>{t+=[e.id,e.sc+1,e.ts.toLocaleTimeString(),e.cls,e.score.toFixed(2),e.iou.toFixed(2),(e.latency/1000).toFixed(1),e.blur.toFixed(0),e.bright.toFixed(0),e.verdict?VL[e.verdict]:'未標記',c.thr,c.hold].join(',')+'\n';});
-  $('csv').value=t;
-});
-$('btnCopy').addEventListener('click',()=>{
-  const ta=$('csv');if(!ta.value)$('btnCsv').click();
-  ta.select();
-  try{navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(e2){}}
-});
+function renderAnimals(){
+  $('#t-animals').innerHTML=`
+  <div class="card"><b>流程</b><div class="mut">① 選動物 → ② 拍攝（選模板，進框自動拍）→ ③ 觀察（幾下點選）→ ④ 故事頁自動更新。</div></div>
+  ${S.animals.map(a=>`<div class="card">
+    <div class="row" style="align-items:center"><div><b>${esc(a.name)}</b> ${a.sim?'<span class="tag sim">模擬</span>':''}<span class="tag">${SP[a.species]}</span><br>
+    <span class="mut">${esc(a.age||'')}・${esc(a.sex||'')}・照片 ${a.photos.length}・觀察 ${a.obs.length}</span></div>
+    <div style="text-align:right;flex:0 0 auto"><button class="b s" onclick="setAnimal('${a.id}');go('shoot')">拍攝</button><button class="b s" onclick="setAnimal('${a.id}');go('story')">故事</button>
+    <button class="b s d" style="color:var(--bad);border-color:var(--bad);background:#fff" onclick="delAnimal('${a.id}')">刪</button></div></div></div>`).join('')}
+  <div class="card"><h2>新增動物</h2>
+   <div class="row"><div><label>名字</label><input id="n-name"></div><div><label>種類</label><select id="n-sp"><option value="cat">貓</option><option value="dog">狗</option></select></div></div>
+   <div class="row"><div><label>性別</label><select id="n-sex"><option>男生</option><option>女生</option></select></div><div><label>年齡</label><input id="n-age" placeholder="約 2 歲"></div></div>
+   <div class="row"><div><label>毛色</label><input id="n-color"></div><div><label>體型</label><select id="n-size"><option>小型</option><option selected>中型</option><option>大型</option></select></div></div>
+   <label>外形特徵（一句話，只寫看得到的）</label><input id="n-feat">
+   <label>牠喜歡的事（用頓號分隔，只寫實際觀察到的）</label><input id="n-likes" placeholder="窗邊曬太陽、逗貓棒">
+   <button class="b" onclick="addAnimal()">新增</button>
+   <button class="b s" onclick="resetSeed()">重設為模擬資料</button></div>`;
+}
+function addAnimal(){
+  const n=$('#n-name').value.trim();if(!n)return alert('請輸入名字');
+  S.animals.push({id:uid(),name:n,species:$('#n-sp').value,sex:$('#n-sex').value,age:$('#n-age').value,neutered:'',arrival:Date.now(),
+    color:$('#n-color').value,size:$('#n-size').value,feat:$('#n-feat').value,
+    likes:$('#n-likes').value.split(/[、,，]/).map(s=>s.trim()).filter(Boolean),style:'親和',photos:[],obs:[],sim:false});
+  save();render();
+}
+function delAnimal(id){if(!confirm('刪除這隻動物與其所有照片、紀錄？'))return;S.animals=S.animals.filter(a=>a.id!==id);save();render()}
+function resetSeed(){if(!confirm('清除目前所有資料，改回模擬資料？'))return;const t=S.templates;S=seed();S.templates=t;cur.animal=null;save();render()}
+
+/* ---- 拍攝 ---- */
+const cap={stream:null,model:null,loading:false,armed:false,hold:0,cool:0,arm:0,timer:0,shots:[],last:null,busy:false};
+function tplsFor(a){return S.templates.filter(t=>t.species===a.species&&t.enabled)}
+function renderShoot(){
+  const a=A();const list=tplsFor(a);
+  if(!cur.tpl||!list.find(t=>t.id===cur.tpl))cur.tpl=list[0]&&list[0].id;
+  const t=S.templates.find(x=>x.id===cur.tpl);
+  const poses=[...new Set(list.map(x=>x.pose))];
+  $('#t-shoot').innerHTML=`
+  <div class="card"><label>動物</label>${animalSel('sa','setAnimal(this.value)')}
+   <label>姿態</label><div class="chips">${poses.map(p=>`<span class="chip ${t&&t.pose===p?'on':''}" onclick="pickPose('${p}')">${POSES[p].n}</span>`).join('')}</div>
+   <label>拍攝條件</label><div class="chips">${list.filter(x=>t&&x.pose===t.pose).map(x=>`<span class="chip ${x.id===cur.tpl?'on':''}" onclick="cur.tpl='${x.id}';renderShoot()">${CONDS[x.cond].n}</span>`).join('')}</div>
+   ${t?`<p class="mut">💡 ${esc(t.tips)}</p>`:'<p class="mut">沒有啟用的模板，請到「模板」分頁開啟。</p>'}</div>
+  <div class="card"><div class="stage" id="stage"><video id="vid" playsinline muted></video>${t?frameDiv(t):''}<div id="det"></div>
+   <div class="hud"><span id="hs">相機未開</span><span id="hr"></span></div></div>
+   <div class="row"><button class="b" id="bcam" onclick="camToggle()">${cap.stream?'關閉相機':'開啟相機'}</button>
+   <button class="b s" id="barm" onclick="armToggle()" ${cap.model?'':'disabled'}>${cap.armed?'停止自動拍':'啟動自動拍'}</button>
+   <button class="b s" onclick="manualShot()" ${cap.stream?'':'disabled'}>手動拍</button>
+   <label class="b s" style="display:inline-block;margin:4px 0 0">從相簿選<input type="file" accept="image/*" multiple hidden onchange="fromFiles(this.files)"></label></div>
+   <div class="mut" id="mst">${cap.model?'偵測模型已就緒':'按「開啟相機」後會載入偵測模型（約 10 MB，首次較慢）'}</div>
+   <div class="sl">框內比例下限<input type="range" min="30" max="90" value="${S.set.ratio}" oninput="S.set.ratio=+this.value;this.nextSibling.textContent=this.value+'%';save()"><span>${S.set.ratio}%</span></div>
+   <div class="sl">停留秒數<input type="range" min="300" max="3000" step="100" value="${S.set.hold}" oninput="S.set.hold=+this.value;this.nextSibling.textContent=(this.value/1000)+'s';save()"><span>${S.set.hold/1000}s</span></div></div>
+  <div class="card"><h2>這一輪拍到的（點選最佳）</h2><div class="mut">預設推薦最清晰且亮度適中的一張。</div>
+   <div class="thumbs" id="thumbs"></div>
+   <button class="b" onclick="saveBest()" ${cap.shots.length?'':'disabled'}>儲存最佳到 ${esc(a.name)} 的相簿</button>
+   <button class="b s" onclick="cap.shots=[];renderThumbs()">清空</button></div>`;
+  renderThumbs();
+  if(cap.stream)attachStream();
+}
+function pickPose(p){const a=A();const t=tplsFor(a).find(x=>x.pose===p);cur.tpl=t.id;renderShoot()}
+async function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('載入失敗 '+src));document.head.appendChild(s)})}
+async function loadModel(){
+  if(cap.model||cap.loading)return;cap.loading=true;const st=$('#mst');
+  try{
+    if(!window.tf){st&&(st.textContent='載入 TensorFlow.js…');await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0')}
+    if(!window.cocoSsd){st&&(st.textContent='載入偵測模型程式…');await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3')}
+    try{await tf.setBackend('webgl')}catch(e){await tf.setBackend('cpu')}
+    await tf.ready();
+    st&&(st.textContent='下載模型權重…');
+    cap.model=await cocoSsd.load({base:'lite_mobilenet_v2'});
+    const s2=$('#mst');s2&&(s2.textContent='偵測模型已就緒（'+tf.getBackend()+'）');
+    const b=$('#barm');b&&(b.disabled=false);
+  }catch(e){const s2=$('#mst');s2&&(s2.textContent='模型載入失敗：'+e.message+'。仍可「手動拍」或「從相簿選」。')}
+  cap.loading=false;
+}
+async function camToggle(){
+  if(cap.stream){camStop();renderShoot();return}
+  try{
+    cap.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});
+    renderShoot();loadModel();
+  }catch(e){const s=$('#mst');s&&(s.textContent='無法開啟相機：'+e.message+'（需 HTTPS 並允許權限）')}
+}
+function camStop(){cap.armed=false;clearTimeout(cap.timer);if(cap.stream){cap.stream.getTracks().forEach(t=>t.stop());cap.stream=null}}
+function attachStream(){const v=$('#vid');if(v&&v.srcObject!==cap.stream){v.srcObject=cap.stream;v.play().catch(()=>{})}}
+function armToggle(){
+  cap.armed=!cap.armed;cap.hold=0;cap.arm=performance.now();
+  $('#barm').textContent=cap.armed?'停止自動拍':'啟動自動拍';
+  if(cap.armed)loop();else clearTimeout(cap.timer);
+}
+function fit(a,r){const cx=a[0]+a[2]/2,cy=a[1]+a[3]/2;
+  return{inside:cx>=r[0]&&cx<=r[0]+r[2]&&cy>=r[1]&&cy<=r[1]+r[3],ratio:(a[2]*a[3])/(r[2]*r[3])}}
+async function loop(){
+  if(!cap.armed||!cap.stream||!cap.model)return;
+  const v=$('#vid');const t=S.templates.find(x=>x.id===cur.tpl);
+  if(v&&v.videoWidth&&t&&!cap.busy){
+    cap.busy=true;
+    try{
+      const preds=await cap.model.detect(v);
+      const W=v.videoWidth,H=v.videoHeight;
+      const sp=A().species==='cat'?'cat':'dog';
+      const c=preds.filter(p=>p.class===sp&&p.score>=S.set.score).sort((x,y)=>y.score-x.score)[0];
+      let ok=false,info='等待動物進框…';
+      const det=$('#det');det.innerHTML='';
+      if(c){
+        const b=[c.bbox[0]/W,c.bbox[1]/H,c.bbox[2]/W,c.bbox[3]/H];
+        det.innerHTML=`<div class="det" style="left:${b[0]*100}%;top:${b[1]*100}%;width:${b[2]*100}%;height:${b[3]*100}%"><b>${Math.round(c.score*100)}%</b></div>`;
+        const f=fit(b,t.frame);ok=f.inside&&f.ratio>=S.set.ratio/100&&f.ratio<=1.5;
+        info=ok?'✓ 進框，保持…':(f.inside?(f.ratio<S.set.ratio/100?'再靠近一點':'太近，退後一點'):'請把動物移到框內');
+      }
+      const fr=$('.stage .frame');fr&&fr.classList.toggle('ok',ok);
+      const now=performance.now();
+      if(ok){if(!cap.hold)cap.hold=now;if(now-cap.hold>=S.set.hold&&now>=cap.cool){shoot('auto');cap.cool=now+3000;cap.hold=0}}
+      else cap.hold=0;
+      const hs=$('#hs');hs&&(hs.textContent=info);
+    }catch(e){console.warn(e)}
+    cap.busy=false;
+  }
+  cap.timer=setTimeout(loop,200);
+}
+function metrics(cv){
+  const w=256,h=Math.round(cv.height*w/cv.width);const c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d');x.drawImage(cv,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
+  const g=new Float32Array(w*h);let sum=0;
+  for(let i=0;i<w*h;i++){g[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];sum+=g[i]}
+  let m=0,m2=0,n=0;
+  for(let y=1;y<h-1;y++)for(let xx=1;xx<w-1;xx++){const i=y*w+xx;const l=4*g[i]-g[i-1]-g[i+1]-g[i-w]-g[i+w];m+=l;m2+=l*l;n++}
+  return{blur:Math.round(m2/n-(m/n)**2),bright:Math.round(sum/(w*h))};
+}
+function addShot(cv,how){
+  const MAXW=1024;const r=Math.min(1,MAXW/cv.width);
+  const o=document.createElement('canvas');o.width=Math.round(cv.width*r);o.height=Math.round(cv.height*r);
+  o.getContext('2d').drawImage(cv,0,0,o.width,o.height);
+  const m=metrics(o);
+  cap.shots.push({id:uid(),url:o.toDataURL('image/jpeg',.82),blur:m.blur,bright:m.bright,how,ts:Date.now(),tpl:cur.tpl});
+  suggestBest();renderThumbs();
+}
+function shoot(how){const v=$('#vid');if(!v||!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);addShot(c,how)}
+function manualShot(){shoot('manual')}
+function fromFiles(files){
+  [...files].forEach(f=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext('2d').drawImage(img,0,0);addShot(c,'file');URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)});
+}
+function score(s){return s.blur*(1-Math.min(1,Math.abs(s.bright-125)/125)*.8)}
+function suggestBest(){
+  cap.shots.forEach(s=>s.best=false);
+  if(!cap.shots.length)return;
+  cap.shots.reduce((a,b)=>score(b)>score(a)?b:a).best=true;
+}
+function renderThumbs(){
+  const el=$('#thumbs');if(!el)return;
+  el.innerHTML=cap.shots.length?cap.shots.map(s=>`<div class="th ${s.best?'best':''}" onclick="pickBest('${s.id}')"><img src="${s.url}"><span>${s.best?'★ ':''}清晰 ${s.blur}・亮 ${s.bright}</span></div>`).join(''):'<span class="mut">還沒有照片</span>';
+}
+function pickBest(id){cap.shots.forEach(s=>s.best=s.id===id);renderThumbs()}
+function saveBest(){
+  const b=cap.shots.find(s=>s.best);if(!b)return;const a=A();
+  a.photos.forEach(p=>{if(p.tpl===b.tpl)p.best=false});
+  a.photos.push({id:b.id,url:b.url,tpl:b.tpl,ts:b.ts,blur:b.blur,bright:b.bright,best:true});
+  cap.shots=[];save();renderShoot();
+  alert(`已存入 ${a.name} 的相簿。可到「故事頁」查看。`);
+}
+
+/* ---- 觀察 ---- */
+function renderObs(){
+  const a=A();
+  $('#t-obs').innerHTML=`<div class="card"><label>動物</label>${animalSel('oa','setAnimal(this.value)')}
+  <h2 style="margin-top:12px">今天的觀察（點選即可）</h2>
+  ${Object.entries(DIMS).map(([k,d])=>`<h3>${d.n}</h3><div class="chips">${d.o.map((t,i)=>`<span class="chip ${cur.obs[k]===i+1?'on':''}" onclick="cur.obs.${k}=${i+1};renderObs()">${t}</span>`).join('')}</div>`).join('')}
+  <h3>場景（可複選）</h3><div class="chips">${CTX.map(c=>`<span class="chip ${cur.ctx.includes(c)?'on':''}" onclick="toggleCtx('${c}')">${c}</span>`).join('')}</div>
+  <label>一句話備註（選填，只寫看到的事實）</label><input id="o-note" placeholder="例如：今天主動蹭了志工的手">
+  <button class="b" onclick="saveObs()">記錄</button></div>
+  <div class="card"><h2>${esc(a.name)} 的紀錄（${a.obs.length}）</h2>
+  ${a.obs.slice().sort((x,y)=>y.ts-x.ts).map(o=>`<div style="padding:6px 0;border-bottom:1px solid var(--ln)"><span class="mut">${fmtD(o.ts)}</span>
+   ${Object.keys(DIMS).map(k=>`<span class="tag">${DIMS[k].n}：${DIMS[k].o[o[k]-1]}</span>`).join('')}${(o.ctx||[]).map(c=>`<span class="tag sim">${c}</span>`).join('')}
+   ${o.note?`<div>${esc(o.note)}</div>`:''}<a href="#" class="mut" onclick="delObs('${o.id}');return false">刪除</a></div>`).join('')||'<span class="mut">尚無紀錄</span>'}</div>`;
+}
+function toggleCtx(c){const i=cur.ctx.indexOf(c);i<0?cur.ctx.push(c):cur.ctx.splice(i,1);renderObs()}
+function saveObs(){
+  const o={id:uid(),ts:Date.now(),ctx:cur.ctx.slice(),note:$('#o-note').value.trim()};
+  for(const k in DIMS){if(!cur.obs[k])return alert('請把四個項目都點選一下');o[k]=cur.obs[k]}
+  A().obs.push(o);cur.obs={};cur.ctx=[];save();renderObs();
+}
+function delObs(id){const a=A();a.obs=a.obs.filter(o=>o.id!==id);save();renderObs()}
+
+/* ---- 故事 ---- */
+function renderStory(){
+  const a=A();
+  $('#t-story').innerHTML=`<div class="card"><label>動物</label>${animalSel('ya','setAnimal(this.value)')}
+  <label>文字風格（可當作 A/B 測試變項；不會用來營造可憐）</label>
+  <div class="chips">${STYLES.map(s=>`<span class="chip ${a.style===s?'on':''}" onclick="A().style='${s}';save();renderStory()">${s}</span>`).join('')}</div>
+  <button class="b" onclick="exportStory(A())">匯出成獨立網頁（.html）</button></div>
+  <div class="card">${storyHTML(a)}</div>`;
+}
+
+/* ---- 模板 ---- */
+let tplSel=null;
+function renderTpl(){
+  const sp=cur.tsp||'cat';
+  const list=S.templates.filter(t=>t.species===sp);
+  const t=S.templates.find(x=>x.id===tplSel);
+  $('#t-tpl').innerHTML=`<div class="card"><div class="chips"><span class="chip ${sp==='cat'?'on':''}" onclick="cur.tsp='cat';renderTpl()">貓（${S.templates.filter(x=>x.species==='cat').length}）</span><span class="chip ${sp==='dog'?'on':''}" onclick="cur.tsp='dog';renderTpl()">狗（${S.templates.filter(x=>x.species==='dog').length}）</span></div>
+  <div class="mut" style="margin-top:6px">模板是資料，不是程式：收容所可依實際成效啟用／停用／調整位置，或匯出匯入 JSON。示意圖為非寫實線稿，不使用動物照片或 AI 生成圖。</div>
+  <button class="b s" onclick="exportTpl()">匯出模板 JSON</button>
+  <label class="b s" style="display:inline-block;margin:4px 0 0">匯入<input type="file" accept=".json" hidden onchange="importTpl(this.files[0])"></label></div>
+  ${t?`<div class="card"><h2>編輯：${esc(t.name)}</h2>
+   <div class="stage" style="aspect-ratio:4/3;background:#7a6f63">${frameDiv(t)}</div>
+   ${['X','Y','W','H'].map((n,i)=>`<div class="sl">${n}<input type="range" min="0" max="100" value="${Math.round(t.frame[i]*100)}" oninput="editFrame(${i},this.value)"></div>`).join('')}
+   <label>拍攝提示</label><textarea rows="3" onchange="editTip(this.value)">${esc(t.tips)}</textarea>
+   <label>風格標籤（可用於比較不同版本的成效）</label><input value="${esc(t.style)}" onchange="editStyle(this.value)">
+   <button class="b s" onclick="tplSel=null;renderTpl()">完成</button></div>`:''}
+  <div class="card">${list.map(x=>`<div class="tp ${x.enabled?'':'off'}"><div class="pv" onclick="tplSel='${x.id}';renderTpl()" style="background:#7a6f63">${frameDiv(x)}</div>
+   <div style="flex:1" onclick="tplSel='${x.id}';renderTpl()"><b>${esc(x.name)}</b><div class="mut">${x.style}</div></div>
+   <label style="margin:0;display:flex;gap:4px;align-items:center;width:auto"><input type="checkbox" style="width:auto" ${x.enabled?'checked':''} onchange="togTpl('${x.id}',this.checked)">啟用</label></div>`).join('')}</div>`;
+}
+function editFrame(i,v){const t=S.templates.find(x=>x.id===tplSel);t.frame[i]=+(v/100).toFixed(3);
+  t.frame[0]=Math.min(t.frame[0],1-t.frame[2]);t.frame[1]=Math.min(t.frame[1],1-t.frame[3]);save();
+  const st=$('#t-tpl .stage');st.innerHTML=frameDiv(t)}
+function editTip(v){S.templates.find(x=>x.id===tplSel).tips=v;save()}
+function editStyle(v){S.templates.find(x=>x.id===tplSel).style=v;save()}
+function togTpl(id,v){S.templates.find(x=>x.id===id).enabled=v;save();renderTpl()}
+function exportTpl(){const u=URL.createObjectURL(new Blob([JSON.stringify(S.templates,null,1)],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='templates.json';l.click()}
+function importTpl(f){if(!f)return;f.text().then(t=>{try{const j=JSON.parse(t);if(!Array.isArray(j)||!j.every(x=>x.id&&x.frame&&x.species&&x.pose))throw 0;S.templates=j;save();renderTpl()}catch(e){alert('格式不正確')}})}
+
+/* ============ 路由 ============ */
+const R={animals:renderAnimals,shoot:renderShoot,obs:renderObs,story:renderStory,tpl:renderTpl};
+let tab='animals';
+function render(){R[tab]()}
+function go(t){
+  if(tab==='shoot'&&t!=='shoot'){cap.armed=false;clearTimeout(cap.timer)}
+  tab=t;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));
+  R[t]();
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
+(async()=>{
+  S=await DB.get('state');
+  if(!S||!S.templates){S=seed();save()}
+  go('animals');
 })();
 </script>
 </body>
