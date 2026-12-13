@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>收容所拍攝模板 App（示意原型）</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#e07a3f"><title>收容所拍攝模板 App（示意原型）</title>
 <style>
 :root{--bg:#faf6f0;--card:#fff;--ink:#2b2622;--mut:#8a7f74;--ac:#e07a3f;--ac2:#f6d9c5;--ok:#3a9d5d;--bad:#c94a4a;--ln:#e8dfd3}
 *{box-sizing:border-box}
@@ -317,7 +317,10 @@ function renderAnimals(){
    <label>外形特徵（一句話，只寫看得到的）</label><input id="n-feat">
    <label>牠喜歡的事（用頓號分隔，只寫實際觀察到的）</label><input id="n-likes" placeholder="窗邊曬太陽、逗貓棒">
    <button class="b" onclick="addAnimal()">新增</button>
-   <button class="b s" onclick="resetSeed()">重設為模擬資料</button></div>`;
+   <button class="b s" onclick="resetSeed()">重設為模擬資料</button></div>
+  <div class="card"><h2>備份</h2><div class="mut">資料只存在這支手機的瀏覽器內；換機或清除瀏覽資料前請先備份。</div>
+   <button class="b s" onclick="backup()">下載備份（含照片）</button>
+   <label class="b s" style="display:inline-block;margin:4px 0 0">還原備份<input type="file" accept=".json" hidden onchange="restore(this.files[0])"></label></div>`;
 }
 function addAnimal(){
   const n=$('#n-name').value.trim();if(!n)return alert('請輸入名字');
@@ -326,6 +329,8 @@ function addAnimal(){
     likes:$('#n-likes').value.split(/[、,，]/).map(s=>s.trim()).filter(Boolean),style:'親和',photos:[],obs:[],sim:false});
   save();render();
 }
+function backup(){const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='aipets-backup-'+fmtD(Date.now()).replace(/\//g,'')+'.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+function restore(f){if(!f)return;f.text().then(t=>{try{const j=JSON.parse(t);if(!Array.isArray(j.animals)||!Array.isArray(j.templates))throw 0;if(!confirm('用備份取代目前所有資料？'))return;S=j;S.set=S.set||{ratio:50,hold:1000,score:.5};cur.animal=null;save();render()}catch(e){alert('備份檔格式不正確')}})}
 function delAnimal(id){if(!confirm('刪除這隻動物與其所有照片、紀錄？'))return;S.animals=S.animals.filter(a=>a.id!==id);save();render()}
 function resetSeed(){if(!confirm('清除目前所有資料，改回模擬資料？'))return;const t=S.templates;S=seed();S.templates=t;cur.animal=null;save();render()}
 
