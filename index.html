@@ -100,27 +100,36 @@ let toastT=0;
 function toast(icon,msg){const o=$('#over');o.innerHTML=`<div class="toast">${ic(icon,28)}${msg?`<span>${esc(msg)}</span>`:''}</div>`;clearTimeout(toastT);toastT=setTimeout(()=>o.innerHTML='',2600)}
 
 /* ============ 圖示庫（圓胖玩具風 SVG：無描邊、胖圓形、柔軟光澤） ============ */
-const PUFF_DEFS=`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-${[['puff',1.4,1.3,.16],['puffL',2.8,2.6,.16]].map(([id,sd,ss,sp])=>`<filter id="${id}" x="-15%" y="-15%" width="130%" height="135%" color-interpolation-filters="sRGB">
-<feGaussianBlur in="SourceAlpha" stdDeviation="${sd}" result="b"/>
-<feDiffuseLighting in="b" surfaceScale="${ss}" diffuseConstant="1.15" lighting-color="#fff" result="df"><feDistantLight azimuth="235" elevation="58"/></feDiffuseLighting>
-<feComposite in="SourceGraphic" in2="df" operator="arithmetic" k1="1.05" k2="0" k3="0" k4="0" result="lit"/>
-<feSpecularLighting in="b" surfaceScale="${ss}" specularConstant="${sp}" specularExponent="22" lighting-color="#fff" result="sp"><feDistantLight azimuth="235" elevation="52"/></feSpecularLighting>
-<feComposite in="sp" in2="SourceAlpha" operator="in" result="spi"/>
-<feComposite in="lit" in2="spi" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="sh"/>
-<feComposite in="sh" in2="SourceAlpha" operator="in"/></filter>`).join('')}
-<filter id="drp" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.1" flood-color="#7a5230" flood-opacity=".3"/></filter>
-<filter id="drpL" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="2.4" flood-color="#7a5230" flood-opacity=".3"/></filter>
-</defs></svg>`;
+let GH='',GN=0;const GS={};
+const hx=c=>{c=c.replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');return[0,2,4].map(i=>parseInt(c.substr(i,2),16))};
+const mixc=(a,b,t)=>'#'+a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,'0')).join('');
+function gid(c){let id=GS[c];if(!id){id='g'+(++GN);GS[c]=id;const r=hx(c);
+  const h=`<radialGradient id="${id}" cx=".42" cy=".38" r=".8" fx=".3" fy=".24"><stop offset="0" stop-color="${mixc(r,[255,255,255],(r[0]+r[1]+r[2])<260?.28:.55)}"/><stop offset=".42" stop-color="${c}"/><stop offset="1" stop-color="${mixc(r.map(v=>v*.8),[200,120,40],.16)}"/></radialGradient>`;
+  GH+=h;const d=document.getElementById('gd');if(d)d.insertAdjacentHTML('beforeend',h)}return id}
+function puffDefs(){return `<svg id="gdefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="gd">
+<radialGradient id="hi" cx=".3" cy=".24" r=".55"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<filter id="sb" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation=".9"/></filter>
+<filter id="sbL" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="1.9"/></filter>
+<filter id="tb" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1"/></filter>
+<filter id="drp" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.1" flood-color="#7a5230" flood-opacity=".28"/></filter>
+<filter id="drpL" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="2.4" flood-color="#7a5230" flood-opacity=".28"/></filter>
+${GH}</defs></svg>`}
 let PF='puff';
-const sh=x=>`<g filter="url(#${PF})">${x}</g>`;
-const bF=(d,c,w=5)=>sh(`<path d="${d}" fill="${c}" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`);
-const bT=(d,c,w=5)=>sh(`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`);
-const bC=(x,y,r,c)=>sh(`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`);
-const bE=(x,y,rx,ry,c,rot=0)=>sh(`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" transform="rotate(${rot} ${x} ${y})"/>`);
-const bR=(x,y,w,h,r,c)=>sh(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`);
+const US=()=>PF==='puffL'?2.1:1;
+/* 軟膠畫法：每個部位 = 柔和接觸陰影 + 該色的 radialGradient（亮部左上、暗部右下）+ 左上淡白高光；全部圓角、無描邊 */
+const part=(el,c)=>{const u=US(),L=PF==='puffL'?'L':'';
+  return `<g transform="translate(${.35*u} ${1.1*u})" opacity=".3" filter="url(#sb${L})">${el('#8a5a2a')}</g>`+el(`url(#${gid(c)})`)+el('url(#hi)')};
+const bF=(d,c,w=5)=>part(p=>`<path d="${d}" fill="${p}" stroke="${p}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`,c);
+const bC=(x,y,r,c)=>part(p=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${p}"/>`,c);
+const bE=(x,y,rx,ry,c,rot=0)=>part(p=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${p}" transform="rotate(${rot} ${x} ${y})"/>`,c);
+const bR=(x,y,w,h,r,c)=>part(p=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(r+2,w/2,h/2)}" fill="${p}"/>`,c);
 const ci=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}"/>`;
-const bB=(inner,c)=>sh(`<g fill="${c}">${inner}</g>`);
+const bB=(inner,c,w=0)=>part(p=>`<g fill="${p}" stroke="${w?p:'none'}" stroke-width="${w}" stroke-linejoin="round">${inner}</g>`,c);
+/* 管狀線條（箭頭、勾、叉…）：暗邊 + 本體 + 模糊高光 */
+const bT=(d,c,w=5)=>{const r=hx(c),dk=mixc(r.map(v=>v*.8),[200,120,40],.16),lt=mixc(r,[255,255,255],.6),a=`d="${d}" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+  return `<g transform="translate(${.3*w/5} ${1*w/5})" opacity=".28" filter="url(#tb)"><path ${a} stroke="#8a5a2a" stroke-width="${w}"/></g>`
+   +`<path ${a} stroke="${dk}" stroke-width="${w}"/><g transform="translate(${-.06*w} ${-.07*w})"><path ${a} stroke="${c}" stroke-width="${w*.8}"/></g>`
+   +`<g transform="translate(${-.17*w} ${-.2*w})" filter="url(#tb)"><path ${a} stroke="${lt}" stroke-opacity=".75" stroke-width="${w*.3}"/></g>`};
 const bD=(d,c='#7a5c44',w=2.6)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const dc=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
 const de=(x,y,rx,ry,c)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}"/>`;
@@ -129,17 +138,17 @@ const pawG=(f='#f4a95b')=>bE(24,32,11,9,f)+bC(10,23,4.6,f)+bC(18,13,4.8,f)+bC(30
 const heartD='M24,39 C8,28 9,12 19,12 C22,12 24,14 24,16 C24,14 26,12 29,12 C39,12 40,28 24,39Z';
 const IC={
   paw:()=>pawG(),
-  home:()=>bR(10,24,28,18,8,'#ffe3b8')+bR(20,30,8,12,4,'#c98a52')+bF('M10,26 L24,11 L38,26Z','#ee7d5c',9),
+  home:()=>bR(9,23,30,20,8,'#ffe3b8')+bR(19,30,10,13,4,'#c98a52')+bF('M10,26 L24,13 L38,26Z','#ee7d5c',8),
   camera:()=>bR(15,8,14,10,5,'#7fc4ea')+bR(5,14,38,27,10,'#7fc4ea')+bC(24,28,10,'#fff')+bC(24,28,6,'#4f8fbf')+dc(22,26,1.9,'#fff')+bC(37,21,2.4,'#ffd23f'),
   clip:()=>bR(8,8,32,35,9,'#f0d9b0')+bR(13,14,22,25,5,'#fffdf6')+bR(16,4,16,10,5,'#f4a95b')+bD('M17,23 l3,3 l5,-6','#6fbf6a',3.2)+bD('M29,24 H33','#c9b79a',3.2)+bD('M17,34 l3,3 l5,-6','#6fbf6a',3.2)+bD('M29,35 H33','#c9b79a',3.2),
-  book:()=>bF('M24,14 C18,10 11,10 7,12 V36 C11,34 18,34 24,39 C30,34 37,34 41,36 V12 C37,10 30,10 24,14Z','#ffd978',6)+bD('M24,15 V38','#e3b04a',2.6)+bF('M33,19 c-1.5,-2.5 -5,-1 -3.5,1.5 l3.5,3.5 l3.5,-3.5 c1.5,-2.5 -2,-4 -3.5,-1.5z','#ee6a7a',2),
+  book:()=>bF('M24,14 C18,10 11,10 7,12 V36 C11,34 18,34 24,39 C30,34 37,34 41,36 V12 C37,10 30,10 24,14Z','#ffd978',8)+bD('M24,15 V38','#e3b04a',2.6)+bF('M33,19 c-1.5,-2.5 -5,-1 -3.5,1.5 l3.5,3.5 l3.5,-3.5 c1.5,-2.5 -2,-4 -3.5,-1.5z','#ee6a7a',2),
   frames:()=>bR(5,8,26,21,7,'#fffdf6')+bR(17,19,26,21,7,'#ffd9a8')+bC(36,27,2.8,'#ffd23f')+bD('M21,36 l6,-6 l4,4 l3,-3 l5,5','#7cc576',3),
   plus:()=>bC(24,24,19,'#78c97a')+bT('M24,14 V34 M14,24 H34','#fff',6),
   trash:()=>bF('M14,19 H34 L32,39 H16Z','#dcd3c8',5)+bT('M9,17 H39','#c4baae',5)+bT('M19,11 H29','#c4baae',4)+bD('M20,24 V34 M28,24 V34','#a8998a',3),
   check:()=>bC(24,24,19,'#58bd6e')+bT('M15,25 l6,6 l12,-13','#fff',6),
   x:()=>bC(24,24,19,'#ee8272')+bT('M16,16 L32,32 M32,16 L16,32','#fff',6),
-  star:()=>bF('M24,7 L29,18 L41,19 L32,28 L35,40 L24,34 L13,40 L16,28 L7,19 L19,18Z','#ffd23f',6),
-  heart:()=>bF(heartD,'#f27a8c',5),
+  star:()=>bF('M24,7 L29,18 L41,19 L32,28 L35,40 L24,34 L13,40 L16,28 L7,19 L19,18Z','#ffd23f',9),
+  heart:()=>bF(heartD,'#f27a8c',8),
   eye:()=>bE(24,24,20,14,'#fff')+bC(24,24,9,'#8a5a3b')+dc(24,24,4.5,'#2b1e16')+dc(26.5,21.5,1.8,'#fff'),
   eyeoff:()=>bE(24,24,20,14,'#eee')+bT('M9,39 L39,9','#8a7d6e',4),
   gear:()=>bB(ci(24,24,13)+[0,1,2,3,4,5,6,7].map(i=>ci(+(24+15.5*Math.cos(i*Math.PI/4)).toFixed(1),+(24+15.5*Math.sin(i*Math.PI/4)).toFixed(1),4.6)).join(''),'#cfc6ba')+bC(24,24,6,'#fff3e0'),
@@ -154,12 +163,12 @@ const IC={
   stranger:()=>bF('M9,43 a15,15 0 0 1 30,0Z','#b9afa2',4)+bC(24,18,8.5,'#d9d1c7')+bEye(21,18,.8)+bEye(27,18,.8)+bT('M33,9 a4,4 0 1 1 5.5,3.6 c-1,.7 -1.5,1.5 -1.5,3','#8d8070',3)+bC(37,20,1.8,'#8d8070'),
   zzz:()=>bT('M8,15 H20 L8,27 H20','#9a8fe0',5)+bT('M25,24 H34 L25,33 H34','#9a8fe0',4.2)+bT('M34,9 H40 L34,15 H40','#9a8fe0',3.6),
   walk:()=>`<g transform="translate(-3 5) scale(.6)">${pawG('#e8b27a')}</g><g transform="translate(19 -2) scale(.6)">${pawG('#e8b27a')}</g>`,
-  bolt:()=>bF('M27,6 L13,26 H22 L19,42 L35,20 H26Z','#ffd23f',5),
+  bolt:()=>bF('M27,6 L13,26 H22 L19,42 L35,20 H26Z','#ffd23f',8),
   ball:()=>bC(24,24,18,'#7cc576')+bD('M9,19 Q24,28 39,19 M14,37 Q24,27 34,37','#fff',3)+dc(17,14,2.6,'#fff'),
   moon:()=>bF('M29,9 A16,16 0 1 0 40,32 A13,13 0 0 1 29,9Z','#ffe08a',4),
   toy:()=>bT('M10,38 L27,19','#c98a52',5)+bB(ci(33,14,8)+ci(40,21,5.5)+ci(27,10,5),'#ff9aa8'),
   box:()=>bR(6,18,36,24,9,'#e2bb8c')+bR(6,9,36,13,7,'#d3a672')+bT('M19,15 H29','#fff2d9',3.2),
-  bone:()=>bB(`<path d="M14,34 L34,14" stroke="#ffe6b0" stroke-width="8" stroke-linecap="round"/>`+ci(11,28,5.5)+ci(18,37,5.5)+ci(30,11,5.5)+ci(37,20,5.5),'#ffe6b0'),
+  bone:()=>bT('M14,34 L34,14','#ffe6b0',9)+bB(ci(11,28,5.5)+ci(18,37,5.5)+ci(30,11,5.5)+ci(37,20,5.5),'#ffe6b0'),
   brush:()=>bR(7,16,34,14,7,'#c98a52')+bT('M14,34 V40 M21,34 V41 M28,34 V41 M35,34 V40','#8d6a4a',4),
   leaf:()=>bF('M9,39 C6,20 20,9 40,10 C41,28 29,40 9,39Z','#8fd16e',4)+bD('M11,37 C18,28 26,22 35,15','#5fa24a',2.8),
   focus:()=>bT('M7,17 V13 a6,6 0 0 1 6,-6 H17 M31,7 H35 a6,6 0 0 1 6,6 V17 M41,31 V35 a6,6 0 0 1 -6,6 H31 M17,41 H13 a6,6 0 0 1 -6,-6 V31','#8a6a4a',5)+bC(24,24,7,'#fff')+bC(24,24,3.2,'#ffa24a'),
@@ -170,13 +179,13 @@ const IC={
   zout:()=>bT('M30,30 L41,41','#c98a52',6)+bC(20,20,14,'#f4a95b')+bC(20,20,9.5,'#e6f6ff')+bD('M15,20 H25','#5fa6d8',3.2),
   move:()=>bT('M24,8 V40 M8,24 H40 M18,14 L24,8 L30,14 M18,34 L24,40 L30,34 M14,18 L8,24 L14,30 M34,18 L40,24 L34,30','#8aa9c4',5),
   hour:()=>bF('M15,9 H33 V14 L26,24 L33,34 V39 H15 V34 L22,24 L15,14Z','#ffe08a',5)+bT('M12,7 H36 M12,41 H36','#c98a52',4.5)+bF('M19,35 H29 L24,29Z','#f4a95b',1),
-  warn:()=>bF('M24,8 L42,38 H6Z','#ffd23f',7)+bT('M24,19 V28','#8a6a4a',4)+bC(24,34,2.2,'#8a6a4a'),
+  warn:()=>bF('M24,8 L42,38 H6Z','#ffd23f',10)+bT('M24,19 V28','#8a6a4a',4)+bC(24,34,2.2,'#8a6a4a'),
   q:()=>bC(24,24,19,'#ffe08a')+bT('M17,19 a7,7 0 1 1 10,6 c-2,1.5 -3,3 -3,5','#c98a2e',4.5)+bC(24,37,2.5,'#c98a2e'),
-  pencil:()=>bF('M10,38 L12,30 L32,10 L38,16 L18,36Z','#ffd23f',5)+bF('M10,38 L12,31 L17,36Z','#f5cfa8',2)+bF('M33,9 L37,13','#ee8a9a',5),
+  pencil:()=>bF('M10,38 L12,30 L32,10 L38,16 L18,36Z','#ffd23f',8)+bF('M10,38 L12,31 L17,36Z','#f5cfa8',2)+bF('M33,9 L37,13','#ee8a9a',5),
   arrx:()=>bT('M7,24 H41 M14,16 L7,24 L14,32 M34,16 L41,24 L34,32','#8aa9c4',5),
   arry:()=>bT('M24,7 V41 M16,14 L24,7 L32,14 M16,34 L24,41 L32,34','#8aa9c4',5),
   size:()=>bT('M8,8 H18 M8,8 V18 M40,40 H30 M40,40 V30 M8,8 L20,20 M40,40 L28,28','#8aa9c4',5),
-  sparkle:()=>bF('M24,7 L28,20 L41,24 L28,28 L24,41 L20,28 L7,24 L20,20Z','#ffd23f',6),
+  sparkle:()=>bF('M24,7 L28,20 L41,24 L28,28 L24,41 L20,28 L7,24 L20,20Z','#ffd23f',9),
   male:()=>bT('M29,19 L39,9 M31,9 H39 V17','#6fb4e0',4.5)+bC(20,28,12,'#bfe3ff'),
   female:()=>bT('M24,29 V42 M17,37 H31','#f08aa8',4.5)+bC(24,18,12,'#ffc8d8'),
   bowl:n=>{const dots=(a)=>a.map(([x,y])=>dc(x,y,2.2,'#d9a066')).join('');
@@ -323,11 +332,12 @@ function illus(sp,pose,tile){
   }
   let inner=`<g ${g0}>${b}</g>${x}`;
   if(tile){
-    const[hx,hy,hr]=H,k=hr/12;
-    inner=`<g filter="url(#puffL)">${inner}</g>`+
-      (pose==='sleep'?`<path d="M${hx-5*k},${hy-1} q${2*k},${2*k} ${4*k},0 M${hx+1*k},${hy-1} q${2*k},${2*k} ${4*k},0" fill="none" stroke="#5b3a1e" stroke-width="2" stroke-linecap="round"/>`
-       :`<circle cx="${hx-3.6*k}" cy="${hy-1.2*k}" r="${1.7*k}" fill="#3a2a20"/><circle cx="${hx+3.6*k}" cy="${hy-1.2*k}" r="${1.7*k}" fill="#3a2a20"/>`)+
-      `<ellipse cx="${hx}" cy="${hy+3*k}" rx="${1.6*k}" ry="${1.1*k}" fill="#d9707f"/>`+
+    const[hx2,hy,hr]=H,k=hr/12;PF='puffL';
+    const tb=d=>bT(d,col,7);
+    inner=bB(b,col,3)+(x?x.replace(/<path d="([^"]+)"[^>]*\/>/,(m,d)=>tb(d)):'');PF='puff';
+    inner+=(pose==='sleep'?`<path d="M${hx2-5*k},${hy-1} q${2*k},${2*k} ${4*k},0 M${hx2+1*k},${hy-1} q${2*k},${2*k} ${4*k},0" fill="none" stroke="#5b3a1e" stroke-width="2" stroke-linecap="round"/>`
+       :`<circle cx="${hx2-3.6*k}" cy="${hy-1.2*k}" r="${1.7*k}" fill="#3a2a20"/><circle cx="${hx2+3.6*k}" cy="${hy-1.2*k}" r="${1.7*k}" fill="#3a2a20"/>`)+
+      `<ellipse cx="${hx2}" cy="${hy+3*k}" rx="${1.6*k}" ry="${1.1*k}" fill="#d9707f"/>`+
       (pose==='play'?`<circle cx="90" cy="72" r="7" fill="#ee6a7a"/>`:'');
   }
   return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">${inner}</svg>`;
@@ -431,7 +441,7 @@ function storyHTML(a){
 }
 function exportStory(a){
   const css=document.querySelector('style').textContent;
-  const html=`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(a.name)}的故事</title><style>${css}</style></head><body>${PUFF_DEFS}<main>${storyHTML(a)}</main></body></html>`;
+  const html=`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(a.name)}的故事</title><style>${css}</style></head><body>${puffDefs()}<main>${storyHTML(a)}</main></body></html>`;
   const u=URL.createObjectURL(new Blob([html],{type:'text/html'}));const l=document.createElement('a');l.href=u;l.download=`${a.name}-story.html`;l.click();setTimeout(()=>URL.revokeObjectURL(u),2000);
 }
 
@@ -700,7 +710,7 @@ function go(t){
   document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));
   window.scrollTo(0,0);RN[t]();
 }
-$('#defs').innerHTML=PUFF_DEFS;
+$('#defs').innerHTML=puffDefs();
 $('#tabs').innerHTML=TABS.map(([k,i,bg])=>`<button data-t="${k}" style="background:${bg}" onclick="go('${k}')" aria-label="${k}">${ic(i,38)}</button>`).join('');
 (async()=>{
   S=await DB.get('state');
