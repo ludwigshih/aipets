@@ -141,6 +141,7 @@ const IC={
  bone:()=>pp('M14,16 a5,5 0 1 1 5,-6 L33,24 a5,5 0 1 1 5,6 a5,5 0 1 1 -6,5 L18,27 a5,5 0 1 1 -4,-11Z','#fff3d6'),
  brush:()=>rr(8,26,32,10,4,'#c98a52')+pp('M14,26 V14 M20,26 V12 M26,26 V12 M32,26 V14'),
  leaf:()=>pp('M8,40 C4,18 20,6 42,8 C44,28 30,42 8,40Z','#9bd47a')+pp('M8,40 C18,28 26,22 36,14'),
+ focus:()=>pp('M6,16 V8 a2,2 0 0 1 2,-2 H16 M32,6 H40 a2,2 0 0 1 2,2 V16 M42,32 V40 a2,2 0 0 1 -2,2 H32 M16,42 H8 a2,2 0 0 1 -2,-2 V32','none','stroke="#5b3a1e" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"')+cc(24,24,8,'#fff')+cc(24,24,3.2,'#ee6a7a','none',NS),
  mag:()=>cc(20,20,12,'#e6f4ff')+pp('M29,29 L42,42'),
  zin:()=>cc(20,20,12,'#e6f4ff')+pp('M29,29 L42,42 M14,20 H26 M20,14 V26'),
  zout:()=>cc(20,20,12,'#e6f4ff')+pp('M29,29 L42,42 M14,20 H26'),
@@ -478,7 +479,7 @@ function renderShoot(){
    <div class="hud"><span id="hs">${ic('mag',24)}</span><span id="mst">${mstHTML()}</span></div></div>
   <div class="row c" style="margin:12px 0">
    <button class="btn ${cap.stream?'act':'b'}" onclick="camToggle()" aria-label="相機開關">${ic(cap.stream?'x':'camera',42)}</button>
-   <button class="btn xl" onclick="manualShot()" ${cap.stream?'':'disabled'} aria-label="拍照">${ic('camera',60)}</button>
+   <button class="btn xl" onclick="manualShot()" ${cap.stream?'':'disabled'} aria-label="拍照">${ic('focus',62)}</button>
    <button class="btn ${cap.armed?'act':'g'}" onclick="armToggle()" ${cap.model?'':'disabled'} aria-label="自動拍">${ic(cap.armed?'eyeoff':'eye',42)}</button>
    <label class="btn p" style="cursor:pointer" aria-label="相簿">${ic('frames',42)}<input type="file" accept="image/*" multiple hidden onchange="fromFiles(this.files)"></label>
    <button class="btn w s" onclick="cur.gear=!cur.gear;renderShoot()" aria-label="設定">${ic('gear',28)}</button></div>
@@ -634,7 +635,7 @@ function importTpl(f){if(!f)return;f.text().then(t=>{try{const j=JSON.parse(t);i
 /* ============ 每頁底部說明 ============ */
 const HELP={
  animals:['這一頁：管理收容所裡的動物。點小屋選牠，再去拍照、記錄或看故事。',[['plus','新增一隻動物（選貓或狗、性別、年齡、毛色、體型、喜歡的事）'],['camera','小屋上的相機：去拍這隻動物；旁邊的數字是已存的照片張數'],['book','去看這隻動物的故事頁'],['trash','刪除這隻動物（會再確認一次）'],['clip','小屋上的記事板數字：已記錄的觀察次數'],['save','備份：把所有資料下載成檔案（換手機前請先備份）'],['restore','還原：用備份檔取回資料'],['paw','重設：清空資料，回到預設動物']]],
- shoot:['這一頁：照著畫面上的框和線稿，把動物拍進去。',[['frames','上排線稿：動物要擺的姿勢（睡、趴、坐、站、臉部、伸展、玩耍）'],['cage','第二排：拍攝地點與條件（籠內、戶外、窗邊、有人陪伴）'],['q','提示：這套模板的拍攝小訣竅'],['camera','小相機：開啟／關閉鏡頭；大相機：手動拍一張'],['eye','眼睛：自動拍。動物進到框內並停留一下就會自動拍'],['frames','相簿：改用手機裡現有的照片'],['gear','齒輪：調整「動物要占框多大」和「要停留多久」'],['mag','左上角：找動物中'],['zin','再靠近一點'],['zout','退後一點'],['move','請把動物移到框內'],['hour','保持不動，快拍了'],['check','已拍下'],['star','系統推薦最清晰的一張，也可以自己點別張'],['heart','把選定的照片存進動物相簿']]],
+ shoot:['這一頁：照著畫面上的框和線稿，把動物拍進去。',[['frames','上排線稿：動物要擺的姿勢（睡、趴、坐、站、臉部、伸展、玩耍）'],['cage','第二排：拍攝地點與條件（籠內、戶外、窗邊、有人陪伴）'],['q','提示：這套模板的拍攝小訣竅'],['camera','小相機：開啟／關閉鏡頭'],['focus','對焦框：按下去手動拍一張'],['eye','眼睛：自動拍。動物進到框內並停留一下就會自動拍'],['frames','相簿：改用手機裡現有的照片'],['gear','齒輪：調整「動物要占框多大」和「要停留多久」'],['mag','左上角：找動物中'],['zin','再靠近一點'],['zout','退後一點'],['move','請把動物移到框內'],['hour','保持不動，快拍了'],['check','已拍下'],['star','系統推薦最清晰的一張，也可以自己點別張'],['heart','把選定的照片存進動物相簿']]],
  obs:['這一頁：用點選的方式記錄今天看到的樣子，每次不到 10 秒。',[['bolt','第一列：活力（安靜／適中／活潑）'],['person','第二列：對人（保持距離／觀望後靠近／主動靠近）'],['bowl','第三列：吃飯情形（吃得少／正常／吃得很快）'],['leaf','第四列：面對環境（緊張／普通／淡定）'],['cage','再下一排：看到的場景，可多選（籠內、放風、互動、用餐、陌生人來訪）'],['pencil','一句話備註，選填，只寫看到的事'],['check','記錄：四列都要點選才能記錄'],['trash','下方是歷史紀錄，點垃圾桶可刪除']]],
  story:['這一頁：看這隻動物的專屬故事。內容由拍到的照片和累積的觀察紀錄自動組成，紀錄越多故事越完整。',[['paw','牠現在的樣子：整理最近幾次紀錄'],['sparkle','最近的變化：和前幾週比較'],['home','可能適合的家：依紀錄整理的參考'],['book','每週章節：一週一段，紀錄多了會自動變長'],['camera','照片：存進相簿的照片'],['heart','三隻柯基：選文字風格（親和、溫柔、活力）'],['download','下載：匯出成可以直接放上網站的獨立網頁']]],
  tpl:['這一頁：管理拍攝模板。收容所可以依拍攝成效自己調整。',[['cat','上方的貓／狗：切換要看哪一種動物的模板'],['frames','每一格是一套模板：框代表動物要放的位置，線稿是姿勢示意'],['cage','縮圖下方的小圖示：這套模板的拍攝條件'],['eye','眼睛：啟用這套模板；劃線的眼睛：停用，拍攝頁就不會出現'],['arrx','點縮圖會展開：左右、上下移動框的位置'],['size','調整框的大小'],['pencil','修改拍攝提示'],['download','匯出全部模板成檔案'],['restore','匯入模板檔，整批換成新的']]]
