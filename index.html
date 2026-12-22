@@ -19,18 +19,18 @@ section{display:none}section.on{display:block}
 .hero{margin:-8px -12px 8px;border-radius:0 0 30px 30px;overflow:hidden}.hero svg{display:block;width:100%;height:auto}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;justify-content:center;gap:10px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
  background:#fff;border-top:3px solid var(--ln);border-radius:26px 26px 0 0;box-shadow:0 -4px 14px rgba(120,80,30,.12)}
-nav button{width:62px;height:62px;border-radius:50%;border:3px solid transparent;display:flex;align-items:center;justify-content:center;padding:0;transition:transform .12s}
-nav button.on{border-color:var(--ink);transform:translateY(-10px) scale(1.12);box-shadow:0 6px 10px rgba(91,58,30,.25)}
+nav button{width:62px;height:62px;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 4px 5px rgba(255,255,255,.7),inset 0 -6px 7px rgba(91,58,30,.14);display:flex;align-items:center;justify-content:center;padding:0;transition:transform .12s}
+nav button.on{border-color:#fff;transform:translateY(-10px) scale(1.12);box-shadow:0 6px 10px rgba(91,58,30,.25)}
 .card{background:#fff;border:3px solid var(--ln);border-radius:22px;padding:12px;margin:10px 0}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .row.c{justify-content:center}
-.tile{position:relative;border:3px solid var(--ln);background:#fff;border-radius:18px;padding:6px;display:flex;align-items:center;justify-content:center;transition:transform .1s}
+.tile{position:relative;border:3px solid #f6ead6;background:#fffdf8;border-radius:22px;box-shadow:inset 0 3px 4px rgba(255,255,255,.9),0 3px 0 rgba(91,58,30,.1);padding:6px;display:flex;align-items:center;justify-content:center;transition:transform .1s}
 .tile.on{border-color:var(--ink);background:#ffe9c4;transform:scale(1.08);box-shadow:0 4px 8px rgba(91,58,30,.2)}
 .tile:active{transform:scale(.94)}
 .tile.dk{background:#8a6a4a;border-color:#6b4f33}.tile.dk.on{background:#a8815a;border-color:var(--ink)}
 .tile.off{opacity:.35}
-.btn{border:3px solid var(--ink);background:#ffd23f;border-radius:50%;width:64px;height:64px;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 4px 0 rgba(91,58,30,.35)}
-.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(91,58,30,.35)}
+.btn{border:0;background:#ffd23f;border-radius:50%;width:64px;height:64px;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:inset 0 5px 6px rgba(255,255,255,.65),inset 0 -7px 8px rgba(91,58,30,.16),0 5px 0 rgba(91,58,30,.22),0 8px 10px rgba(91,58,30,.15)}
+.btn:active{transform:translateY(3px);box-shadow:inset 0 5px 6px rgba(255,255,255,.5),inset 0 -5px 6px rgba(91,58,30,.14),0 2px 0 rgba(91,58,30,.22)}
 .btn.g{background:#7fd08a}.btn.b{background:#a8d8f5}.btn.p{background:#ffc2d1}.btn.w{background:#fff}.btn.s{width:48px;height:48px}.btn.xl{width:88px;height:88px}
 .btn:disabled{opacity:.35}.btn.act{background:#ff8a65}
 .yard{background:linear-gradient(#cfeaff 0 30%,#bfe59a 30% 100%);border-radius:22px;padding:12px;margin:10px 0;border:3px solid var(--ln)}
@@ -75,6 +75,7 @@ input[type=range]{accent-color:var(--ac)}
 </style>
 </head>
 <body>
+<div id="defs"></div>
 <main>
 <section id="t-animals" class="on"></section>
 <section id="t-shoot"></section>
@@ -87,6 +88,7 @@ input[type=range]{accent-color:var(--ac)}
 
 <script>
 /* ============ 基本工具 ============ */
+window.addEventListener('DOMContentLoaded',()=>{});
 const $=(s,e=document)=>e.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const DAY=864e5;
@@ -97,14 +99,28 @@ const DISC='本作品提供之資訊僅供輔助參考，不能取代獸醫師�
 let toastT=0;
 function toast(icon,msg){const o=$('#over');o.innerHTML=`<div class="toast">${ic(icon,28)}${msg?`<span>${esc(msg)}</span>`:''}</div>`;clearTimeout(toastT);toastT=setTimeout(()=>o.innerHTML='',2600)}
 
-/* ============ 圖示庫（手繪風 SVG） ============ */
-const L='stroke="#5b3a1e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
+/* ============ 圖示庫（柔軟立體風 SVG） ============ */
+const PUFF_DEFS=`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="puff" x="-12%" y="-12%" width="124%" height="130%" color-interpolation-filters="sRGB">
+<feGaussianBlur in="SourceAlpha" stdDeviation="1.25" result="b"/>
+<feDiffuseLighting in="b" surfaceScale="2.6" diffuseConstant="1.12" lighting-color="#fff" result="df"><feDistantLight azimuth="235" elevation="58"/></feDiffuseLighting>
+<feComposite in="SourceGraphic" in2="df" operator="arithmetic" k1="1.05" k2="0" k3="0" k4="0" result="lit"/>
+<feSpecularLighting in="b" surfaceScale="2.6" specularConstant=".38" specularExponent="22" lighting-color="#fff" result="sp"><feDistantLight azimuth="235" elevation="52"/></feSpecularLighting>
+<feComposite in="sp" in2="SourceAlpha" operator="in" result="spi"/>
+<feComposite in="lit" in2="spi" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="shaded"/>
+<feComposite in="shaded" in2="SourceAlpha" operator="in" result="clip"/>
+<feDropShadow in="clip" dx="0" dy="1.6" stdDeviation="1.1" flood-color="#5b3a1e" flood-opacity=".32"/>
+</filter></defs></svg>`;
+
+const L='stroke="#6b4a2f" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"';
+const RIM='stroke="#5b3a1e" stroke-opacity=".3" stroke-width="1.4" stroke-linejoin="round"';
+const sty=(f,s)=>s===L&&f!=='none'?RIM:s;
 const WS='stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"';
 const NS='stroke="none"';
-const pp=(d,f='none',s=L)=>`<path d="${d}" fill="${f}" ${s}/>`;
-const cc=(x,y,r,f='none',s=L)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${s}/>`;
-const ee=(x,y,rx,ry,f='none',s=L)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${s}/>`;
-const rr=(x,y,w,h,r,f='none',s=L)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${s}/>`;
+const pp=(d,f='none',s=L)=>`<path d="${d}" fill="${f}" ${sty(f,s)}/>`;
+const cc=(x,y,r,f='none',s=L)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${sty(f,s)}/>`;
+const ee=(x,y,rx,ry,f='none',s=L)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${sty(f,s)}/>`;
+const rr=(x,y,w,h,r,f='none',s=L)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${sty(f,s)}/>`;
 const pawG=(f='#f4b46a')=>ee(24,32,9,7.5,f)+cc(11,23,3.8,f)+cc(19,13,3.8,f)+cc(29,13,3.8,f)+cc(37,23,3.8,f);
 const IC={
  paw:()=>pawG(),
@@ -176,7 +192,7 @@ const IC={
  cat:()=>'<svg viewBox="0 0 100 100"></svg>',dog:()=>'<svg viewBox="0 0 100 100"></svg>'
 };
 function ic(name,s=40,arg){const f=IC[name];const body=typeof f==='function'?f(arg):f;
-  return `<svg class="ic" viewBox="0 0 48 48" width="${s}" height="${s}" aria-hidden="true">${body}</svg>`}
+  return `<svg class="ic" viewBox="0 0 48 48" width="${s}" height="${s}" aria-hidden="true"><g filter="url(#puff)">${body}</g></svg>`}
 
 /* ============ 動物頭像與柯基 ============ */
 const FUR={
@@ -203,13 +219,13 @@ function avatarSVG(sp,fur='orange',age,s=72){
   }
   if(age==='baby')g+=pp('M50,26 v-12 M50,18 q-8,-7 -13,-1 M50,18 q8,-7 13,-1','none','stroke="#5fa86a" stroke-width="3" stroke-linecap="round"');
   if(age==='senior')g+=pp('M30,41 q6,-5 13,0 M57,41 q6,-5 13,0','none','stroke="#fff" stroke-width="3.4" stroke-linecap="round"');
-  return `<svg viewBox="0 0 100 100" width="${s}" height="${s}" class="ic">${g}</svg>`;
+  return `<svg viewBox="0 0 100 100" width="${s}" height="${s}" class="ic"><g filter="url(#puff)">${g}</g></svg>`;
 }
 function avatar(a,s=72){return avatarSVG(a.species,furOf(a),null,s)}
 
 function corgi(mood='happy',s=64,full=false){
-  const o='#ec9b43',w='#fff',st='stroke="#5b3a1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
-  const eye=(x)=>mood==='sleepy'||mood==='gentle'?`<path d="M${x-5},52 q5,5 10,0" fill="none" ${st}/>`
+  const o='#f0a64f',w='#fffaf0',st=RIM,ms='stroke="#6b4a2f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
+  const eye=(x)=>mood==='sleepy'||mood==='gentle'?`<path d="M${x-5},52 q5,5 10,0" fill="none" ${ms}/>`
     :`<ellipse cx="${x}" cy="52" rx="3.8" ry="4.8" fill="#2b1e16"/><circle cx="${x+1.3}" cy="50" r="1.4" fill="#fff"/>`;
   let body='';
   if(full)body=`<ellipse cx="50" cy="104" rx="27" ry="17" fill="${o}" ${st}/><ellipse cx="50" cy="108" rx="14" ry="11" fill="${w}"/><ellipse cx="38" cy="117" rx="9" ry="5" fill="${w}" ${st}/><ellipse cx="62" cy="117" rx="9" ry="5" fill="${w}" ${st}/><circle cx="79" cy="102" r="6" fill="${o}" ${st}/>`;
@@ -220,18 +236,18 @@ function corgi(mood='happy',s=64,full=false){
    <ellipse cx="50" cy="70" rx="17" ry="12" fill="${w}"/>
    ${eye(36)}${eye(64)}
    <ellipse cx="50" cy="62" rx="6" ry="4.2" fill="#2b1e16"/><circle cx="48.5" cy="60.5" r="1.3" fill="#fff"/>
-   <path d="M50,66 V71 M50,71 q-6,6 -12,1 M50,71 q6,6 12,1" fill="none" ${st}/>`;
+   <path d="M50,66 V71 M50,71 q-6,6 -12,1 M50,71 q6,6 12,1" fill="none" ${ms}/>`;
   const extra=mood==='bouncy'||mood==='happy'||mood==='wow'?`<ellipse cx="50" cy="79" rx="5" ry="4.4" fill="#f27c8d" ${st}/>`:'';
   const cheek=mood==='gentle'?`<ellipse cx="27" cy="62" rx="5" ry="3" fill="#ffb3b3"/><ellipse cx="73" cy="62" rx="5" ry="3" fill="#ffb3b3"/>`:'';
   const deco=mood==='bouncy'?`<path d="M88,22 l3,6 l6,1 l-5,4 l1,6 l-5,-3 l-5,3 l1,-6 l-5,-4 l6,-1z" fill="#ffd23f"/>`:mood==='gentle'?`<path d="M86,26 c-1.5,-3 -5.5,-1 -3.5,2 l3.5,3.5 l3.5,-3.5 c2,-3 -2,-5 -3.5,-2z" fill="#ee6a7a"/>`:'';
-  return `<svg viewBox="0 0 100 ${full?124:96}" width="${s}" height="${full?s*1.24:s*.96}" class="ic">${body}${head}${extra}${cheek}${deco}</svg>`;
+  return `<svg viewBox="0 0 100 ${full?124:96}" width="${s}" height="${full?s*1.24:s*.96}" class="ic"><g filter="url(#puff)">${body}${head}${extra}${cheek}${deco}</g></svg>`;
 }
 function heroSVG(){
   const c=corgi('happy',150,true).replace('<svg ','<svg x="105" y="14" ');
   return `<svg viewBox="0 0 360 200"><rect width="360" height="200" fill="#cfeaff"/>
   <circle cx="300" cy="40" r="22" fill="#ffd23f"/><ellipse cx="60" cy="36" rx="30" ry="12" fill="#fff"/><ellipse cx="82" cy="30" rx="20" ry="10" fill="#fff"/><ellipse cx="250" cy="60" rx="26" ry="10" fill="#fff"/>
   <path d="M0,150 Q90,128 180,150 T360,146 V200 H0Z" fill="#a9db7e"/>
-  <g fill="#fff" stroke="#5b3a1e" stroke-width="2">${[8,40,72,276,308,340].map(x=>`<rect x="${x-9}" y="128" width="18" height="46" rx="5"/>`).join('')}</g>
+  <g fill="#fff" ${RIM} filter="url(#puff)">${[8,40,72,276,308,340].map(x=>`<rect x="${x-9}" y="128" width="18" height="46" rx="5"/>`).join('')}</g>
   ${c}
   <svg x="14" y="150" width="40" height="40" viewBox="0 0 48 48">${pawG()}</svg><svg x="304" y="154" width="40" height="40" viewBox="0 0 48 48">${IC.bone()}</svg></svg>`;
 }
@@ -399,7 +415,7 @@ function storyHTML(a){
 }
 function exportStory(a){
   const css=document.querySelector('style').textContent;
-  const html=`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(a.name)}的故事</title><style>${css}</style></head><body><main>${storyHTML(a)}</main></body></html>`;
+  const html=`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(a.name)}的故事</title><style>${css}</style></head><body>${PUFF_DEFS}<main>${storyHTML(a)}</main></body></html>`;
   const u=URL.createObjectURL(new Blob([html],{type:'text/html'}));const l=document.createElement('a');l.href=u;l.download=`${a.name}-story.html`;l.click();setTimeout(()=>URL.revokeObjectURL(u),2000);
 }
 
@@ -668,6 +684,7 @@ function go(t){
   document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));
   window.scrollTo(0,0);RN[t]();
 }
+$('#defs').innerHTML=PUFF_DEFS;
 $('#tabs').innerHTML=TABS.map(([k,i,bg])=>`<button data-t="${k}" style="background:${bg}" onclick="go('${k}')" aria-label="${k}">${ic(i,38)}</button>`).join('');
 (async()=>{
   S=await DB.get('state');
