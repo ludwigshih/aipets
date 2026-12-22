@@ -484,13 +484,22 @@ function renderShoot(){
    <button class="btn xl" onclick="manualShot()" ${cap.stream?'':'disabled'} aria-label="拍照">${ic('focus',62)}</button>
    <button class="btn ${cap.armed?'act':'g'}" onclick="armToggle()" ${cap.model?'':'disabled'} aria-label="自動拍">${ic('auto',50)}</button>
    <label class="btn p" style="cursor:pointer" aria-label="相簿">${ic('photos',46)}<input type="file" accept="image/*" multiple hidden onchange="fromFiles(this.files)"></label>
-   <button class="btn w s" onclick="cur.gear=!cur.gear;renderShoot()" aria-label="設定">${ic('gear',28)}</button></div>
-  ${cur.gear?`<div class="card"><div class="row"><div class="scale">${ic('size',30)}<input type="range" min="30" max="90" value="${S.set.ratio}" oninput="S.set.ratio=+this.value;save()"></div>
-   <div class="scale">${ic('hour',30)}<input type="range" min="300" max="3000" step="100" value="${S.set.hold}" oninput="S.set.hold=+this.value;save()"></div></div></div>`:''}
+   <button class="btn ${cur.gear?'act':'w'} s" onclick="cur.gear=!cur.gear;renderShoot()" aria-label="設定">${ic('gear',28)}</button></div>
+  ${cur.gear?gearSheet(t):''}
   <div class="card"><div class="thumbs" id="thumbs"></div>
    <div class="row c"><button class="btn w" onclick="cap.shots=[];renderThumbs()" ${cap.shots.length?'':'disabled'} aria-label="清空">${ic('trash',40)}</button>
    <button class="btn g" onclick="saveBest()" ${cap.shots.length?'':'disabled'} aria-label="存入相簿">${ic('heart',44)}</button></div></div>`;
   renderThumbs();if(cap.stream)attachStream();
+}
+function gearPrev(t){const f=t.frame,k=Math.sqrt(S.set.ratio/100);const w=f[2]*k,h=f[3]*k;
+  return `${frameDiv(t)}<div id="gmin" style="position:absolute;left:${(f[0]+(f[2]-w)/2)*100}%;top:${(f[1]+(f[3]-h)/2)*100}%;width:${w*100}%;height:${h*100}%;border:3px solid #ffd23f;border-radius:10px;background:rgba(255,210,63,.25)"></div>`}
+function gearUpd(){const t=S.templates.find(x=>x.id===cur.tpl);const pv=$('#gpv');if(pv&&t)pv.innerHTML=gearPrev(t);const a=$('#gv1'),b=$('#gv2');if(a)a.textContent=S.set.ratio+'%';if(b)b.textContent=(S.set.hold/1000).toFixed(1)+' 秒'}
+function gearSheet(t){
+  return `<div class="sheet" onclick="if(event.target===this){cur.gear=false;renderShoot()}"><div>
+   ${t?`<div class="pv" id="gpv" style="max-width:300px;margin:0 auto 10px">${gearPrev(t)}</div>`:''}
+   <div class="scale" style="margin:8px 0">${ic('size',34)}<input type="range" min="30" max="90" value="${S.set.ratio}" oninput="S.set.ratio=+this.value;save();gearUpd()"><b id="gv1" style="width:54px;text-align:right">${S.set.ratio}%</b></div>
+   <div class="scale" style="margin:8px 0">${ic('hour',34)}<input type="range" min="300" max="3000" step="100" value="${S.set.hold}" oninput="S.set.hold=+this.value;save();gearUpd()"><b id="gv2" style="width:54px;text-align:right">${(S.set.hold/1000).toFixed(1)} 秒</b></div>
+   <div class="row c" style="margin-top:10px"><button class="btn g" onclick="cur.gear=false;renderShoot()" aria-label="完成">${ic('check',48)}</button></div></div></div>`;
 }
 function pickPose(p){const t=tplsFor(A()).find(x=>x.pose===p);cur.tpl=t.id;renderShoot()}
 async function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('載入失敗 '+src));document.head.appendChild(s)})}
@@ -637,7 +646,7 @@ function importTpl(f){if(!f)return;f.text().then(t=>{try{const j=JSON.parse(t);i
 /* ============ 每頁底部說明 ============ */
 const HELP={
  animals:['這一頁：管理收容所裡的動物。點小屋選牠，再去拍照、記錄或看故事。',[['plus','新增一隻動物（選貓或狗、性別、年齡、毛色、體型、喜歡的事）'],['camera','小屋上的相機：去拍這隻動物；旁邊的數字是已存的照片張數'],['book','去看這隻動物的故事頁'],['trash','刪除這隻動物（會再確認一次）'],['clip','小屋上的記事板數字：已記錄的觀察次數'],['save','備份：把所有資料下載成檔案（換手機前請先備份）'],['restore','還原：用備份檔取回資料'],['paw','重設：清空資料，回到預設動物']]],
- shoot:['這一頁：照著畫面上的框和線稿，把動物拍進去。',[['frames','上排線稿：動物要擺的姿勢（睡、趴、坐、站、臉部、伸展、玩耍）'],['cage','第二排：拍攝地點與條件（籠內、戶外、窗邊、有人陪伴）'],['q','提示：這套模板的拍攝小訣竅'],['camera','小相機：開啟／關閉鏡頭'],['focus','對焦框：按下去手動拍一張'],['auto','AUTO：自動拍。動物進到框內並停留一下就會自動拍；亮橘色表示開啟中，再按一次關閉'],['photos','相簿：改用手機裡現有的照片'],['gear','齒輪：調整「動物要占框多大」和「要停留多久」'],['mag','左上角：找動物中'],['zin','再靠近一點'],['zout','退後一點'],['move','請把動物移到框內'],['hour','保持不動，快拍了'],['check','已拍下'],['star','系統推薦最清晰的一張，也可以自己點別張'],['heart','把選定的照片存進動物相簿']]],
+ shoot:['這一頁：照著畫面上的框和線稿，把動物拍進去。',[['frames','上排線稿：動物要擺的姿勢（睡、趴、坐、站、臉部、伸展、玩耍）'],['cage','第二排：拍攝地點與條件（籠內、戶外、窗邊、有人陪伴）'],['q','提示：這套模板的拍攝小訣竅'],['camera','小相機：開啟／關閉鏡頭'],['focus','對焦框：按下去手動拍一張'],['auto','AUTO：自動拍。動物進到框內並停留一下就會自動拍；亮橘色表示開啟中，再按一次關閉'],['photos','相簿：改用手機裡現有的照片'],['gear','齒輪：開啟自動拍的設定。上方滑桿調「動物至少要占框多大」（預覽裡黃色方塊就是最小大小），下方滑桿調「要停留幾秒才拍」；按打勾關閉'],['mag','左上角：找動物中'],['zin','再靠近一點'],['zout','退後一點'],['move','請把動物移到框內'],['hour','保持不動，快拍了'],['check','已拍下'],['star','系統推薦最清晰的一張，也可以自己點別張'],['heart','把選定的照片存進動物相簿']]],
  obs:['這一頁：用點選的方式記錄今天看到的樣子，每次不到 10 秒。',[['bolt','第一列：活力（安靜／適中／活潑）'],['person','第二列：對人（保持距離／觀望後靠近／主動靠近）'],['bowl','第三列：吃飯情形（吃得少／正常／吃得很快）'],['leaf','第四列：面對環境（緊張／普通／淡定）'],['cage','再下一排：看到的場景，可多選（籠內、放風、互動、用餐、陌生人來訪）'],['pencil','一句話備註，選填，只寫看到的事'],['check','記錄：四列都要點選才能記錄'],['trash','下方是歷史紀錄，點垃圾桶可刪除']]],
  story:['這一頁：看這隻動物的專屬故事。內容由拍到的照片和累積的觀察紀錄自動組成，紀錄越多故事越完整。',[['paw','牠現在的樣子：整理最近幾次紀錄'],['sparkle','最近的變化：和前幾週比較'],['home','可能適合的家：依紀錄整理的參考'],['book','每週章節：一週一段，紀錄多了會自動變長'],['camera','照片：存進相簿的照片'],['heart','三隻柯基：選文字風格（親和、溫柔、活力）'],['download','下載：匯出成可以直接放上網站的獨立網頁']]],
  tpl:['這一頁：管理拍攝模板。收容所可以依拍攝成效自己調整。',[['cat','上方的貓／狗：切換要看哪一種動物的模板'],['frames','每一格是一套模板：框代表動物要放的位置，線稿是姿勢示意'],['cage','縮圖下方的小圖示：這套模板的拍攝條件'],['eye','眼睛：啟用這套模板；劃線的眼睛：停用，拍攝頁就不會出現'],['arrx','點縮圖會展開：左右、上下移動框的位置'],['size','調整框的大小'],['pencil','修改拍攝提示'],['download','匯出全部模板成檔案'],['restore','匯入模板檔，整批換成新的']]]
