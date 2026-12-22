@@ -382,16 +382,16 @@ function composeStory(a){
 function storyHTML(a){
   const R=composeStory(a);
   const cover=R.photos[0]?`<img class="cover" src="${R.photos[0].url}" alt="${esc(a.name)}">`
-   :`<div class="cover" style="display:flex;align-items:center;justify-content:center;background:#e9d5b5">${avatar(a,150)}</div><div class="mut" style="text-align:center">（尚無照片，以示意圖代替）</div>`;
+   :`<div class="cover" style="display:flex;align-items:center;justify-content:center;background:#e9d5b5">${avatar(a,150)}</div>`;
   const H=(i,t)=>`<h2>${ic(i,22)}${t}</h2>`;
   return `<div class="story">${cover}
-  <h1>${esc(a.name)}${R.sim?' <span class="tag">模擬資料</span>':''}</h1><p>${esc(R.looks)}</p><p>${esc(R.intro)}</p>
+  <h1>${esc(a.name)}</h1><p>${esc(R.looks)}</p><p>${esc(R.intro)}</p>
   ${H('paw','牠現在的樣子')}${R.stateTxt?R.stateTxt.map(t=>`<p>${esc(t)}</p>`).join(''):R.state.map(s=>`<div class="ln">${dimIcon(s.k,s.lv,36)}<p>${esc(s.text)}</p></div>`).join('')}
   ${R.change.length?H('sparkle','最近的變化')+R.change.map(t=>`<p>${esc(t)}</p>`).join(''):''}
   ${R.match.length?H('home','可能適合的家')+R.match.map(t=>`<p>・${esc(t)}</p>`).join('')+`<p class="mut">以上依觀察紀錄整理，僅供參考，歡迎預約見面了解。</p>`:''}
   ${R.chapters.length?H('book','牠的故事（每週更新）')+R.chapters.map(c=>`<div class="ch ln">${dimIcon(c.k,c.lv,34)}<div><b>${c.title}</b> <span class="mut">${c.range}・${c.n} 筆紀錄</span><p>${esc(c.text)}</p></div></div>`).join(''):''}
   ${R.photos.length?H('camera','照片')+`<div class="gal">${R.photos.slice(0,9).map(p=>`<img src="${p.url}" alt="">`).join('')}</div>`:''}
-  <div class="disc">${R.sim?'※ 本頁動物、日期與觀察內容均為示意用模擬資料，並非真實動物。<br>':''}故事文字由程式依工作人員填寫的紀錄以固定規則組合，不含 AI 生成的內容，也不虛構動物的過往。<br>${DISC}</div></div>`;
+  <div class="disc">故事文字由程式依工作人員填寫的紀錄以固定規則組合，不含 AI 生成的內容，也不虛構動物的過往。<br>${DISC}</div></div>`;
 }
 function exportStory(a){
   const css=document.querySelector('style').textContent;
@@ -423,7 +423,7 @@ function renderAnimals(){
      <button class="btn b s" onclick="event.stopPropagation();setAnimal('${a.id}');go('shoot')" aria-label="拍照">${ic('camera',26)}</button>
      <button class="btn p s" onclick="event.stopPropagation();setAnimal('${a.id}');go('story')" aria-label="故事">${ic('book',26)}</button>
      <button class="btn w s" onclick="event.stopPropagation();delAnimal('${a.id}')" aria-label="刪除">${ic('trash',24)}</button></div>
-    ${a.sim?`<span class="tag" style="position:absolute;top:-8px;right:-4px">示意</span>`:''}</div>`).join('')}
+</div>`).join('')}
     <button class="btn g xl" onclick="openDraft()" aria-label="新增動物">${ic('plus',58)}</button></div></div>
   <div class="card row c"><button class="btn b" onclick="backup()" aria-label="備份">${ic('save',44)}</button>
    <label class="btn p" style="cursor:pointer" aria-label="還原">${ic('restore',44)}<input type="file" accept=".json" hidden onchange="restore(this.files[0])"></label>
